@@ -3,3 +3,5 @@
 .ai-status{margin:10px 0;color:#925239;font-size:14px;min-height:1.5em}.ai-status:empty{display:none}
 
 .answer-section h3{font-size:16px;color:#253e79;margin:18px 0 5px}.answer p{margin:8px 0 14px}
+
+.agreement{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 18px}.agreement label{display:flex;align-items:center;gap:5px;font-weight:400;margin:0}.agreement input{width:auto;margin:0}.question legend{font-weight:600}fieldset.question{border:0;border-bottom:1px solid #eee;padding:16px 0;margin:0;min-width:0}

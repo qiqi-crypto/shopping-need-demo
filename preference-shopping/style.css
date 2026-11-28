@@ -6,3 +6,5 @@
 @media(max-width:600px){.assistant-area{padding:13px}.assistant-feedback{padding:13px}.assistant-card .product-evidence{padding:8px}.card .actions{gap:6px}.card .actions button{font-size:13px;padding:8px 9px}}
 
 .product-color{font-size:14px;color:#586173;margin:5px 0;line-height:1.45}
+
+.agreement{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 18px}.agreement label{display:flex;align-items:center;gap:5px;font-weight:400;margin:0}.agreement input{width:auto;margin:0}.question legend{font-weight:600}fieldset.question{border:0;border-bottom:1px solid #eee;padding:16px 0;margin:0;min-width:0}

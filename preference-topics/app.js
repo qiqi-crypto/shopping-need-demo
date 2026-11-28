@@ -111,7 +111,7 @@ async function generate(){
 function formatAnswer(answer){
  // Render only headings actually present in the answer; never invent sections.
  return String(answer||'').split(/\n+/).map(line=>line.trim()).filter(Boolean).map(line=>{
-  const match=line.match(/^(?:#{1,3}\s*)?(事情概况|事件概况|前情和经过|事件经过|事情经过|前情|经过|后续进展|后续|微博里的观点|不同观点|网友看法|大家的看法|对行业影响|对国产算力|对公司未来|关于是否回归|关于继任人选|关于公司治理)[：:]?\s*(.*)$/);
+  const match=line.match(/^(?:#{1,3}\s*)?(事情概况|事件概况|前情和经过|经过与后续|微博上的反应|事件经过|事情经过|前情|经过|后续进展|后续|微博里的观点|不同观点|网友看法|大家的看法|对行业影响|对国产算力|对公司未来|关于是否回归|关于继任人选|关于公司治理)[：:]?\s*(.*)$/);
   return match?`<div class="answer-section"><h3>${esc(match[1])}</h3>${match[2]?`<p>${esc(match[2])}</p>`:''}</div>`:`<p>${esc(line)}</p>`;
  }).join('');
 }

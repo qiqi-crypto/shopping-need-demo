@@ -13,6 +13,7 @@ window.createStudyRecorder=function(config){
   if(config.engineeringTest)detail.engineering_test=true;
   const c=context(),round=Number.isInteger(c.round)?Math.max(0,Math.min(2,c.round)):null;
   if(c.mode==='human'||c.mode==='ai')detail.mode=c.mode;
+  if(c.snapshot_digest)detail.corpus_revision=String(c.snapshot_digest).slice(0,100);
   queue.push({id:crypto.randomUUID(),kind,at:new Date().toISOString(),elapsed_ms:Math.max(0,Date.now()-started),phase:String(c.phase||'').slice(0,60),round,detail});
   persist();if(!storageOK||queue.length>=35)void flush().catch(()=>{});
  }
@@ -63,6 +64,7 @@ window.createStudyRecorder=function(config){
   const product=node.closest('[data-record-product]'),post=node.closest('[data-record-post]');
   const detail={tag:node.tagName.toLowerCase(),id:String(node.id||'').slice(0,80),x:Math.round(event.clientX),y:Math.round(event.clientY)};
   if(node.matches('button,a,[role="button"]'))detail.label=String(node.innerText||node.getAttribute('aria-label')||'').trim().slice(0,120);
+  else if(!node.matches('input,select,textarea'))detail.clicked_text=String(node.innerText||node.textContent||'').trim().slice(0,120);
   // Capture explicitly submitted search/feedback/choice values even when a
   // browser does not emit a change event before the submit button is clicked.
   const form=node.closest('form');
@@ -77,7 +79,7 @@ window.createStudyRecorder=function(config){
   if(node.id==='filter-button'){const q=document.getElementById('filter');if(q)detail.search_query=String(q.value||'').slice(0,500)}
   for(const key of ['value','choice','select','view','group','q','comparison'])if(node.dataset&&node.dataset[key]!=null)detail[key]=String(node.dataset[key]).slice(0,120);
   if(product)detail.product_id=String(product.dataset.recordProduct||'').slice(0,120);
-  if(post)detail.post_id=String(post.dataset.recordPost||'').slice(0,120);
+  if(post){detail.post_id=String(post.dataset.recordPost||'').slice(0,120);detail.post_text=String(post.querySelector('p')?.textContent||'').slice(0,500);}
   add('click',detail);
  },true);
  document.addEventListener('change',event=>{

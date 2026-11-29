@@ -4,14 +4,14 @@ const $=x=>document.getElementById(x),K='preference_topics_v1';let state;try{sta
 if(!state||state.version!==1)state={version:1,study:'information_search',participant_id:crypto.randomUUID(),phase:'setup',round:0,order:crypto.getRandomValues(new Uint8Array(1))[0]%2?['human','ai']:['ai','human'],answers:{},comparison:null};
 if(state.phase!=='setup' && state.phase!=='done' && state.mode!=='qovia'){state.phase='setup';state.round=0;}
 const testParams=new URLSearchParams(location.search);if(testParams.get('engineering_test')==='1'&&state.phase==='setup'&&testParams.get('test_order')==='human_first')state.order=['human','ai'];
-const recorder=window.createStudyRecorder({experiment:'topics',participantId:state.participant_id,engineeringTest:new URLSearchParams(location.search).get('engineering_test')==='1',apiBase:window.PREFERENCE_API_BASE,getContext:()=>({phase:state.phase,round:state.phase==='setup'?0:Math.min(2,state.round+1),mode:state.order[state.round]})});
+const recorder=window.createStudyRecorder({experiment:'topics',participantId:state.participant_id,engineeringTest:new URLSearchParams(location.search).get('engineering_test')==='1',apiBase:window.PREFERENCE_API_BASE,getContext:()=>({phase:state.phase,round:state.phase==='setup'?0:Math.min(2,state.round+1),mode:state.order[state.round],snapshot_digest:state.snapshot_digest})});
 const save=()=>sessionStorage.setItem(K,JSON.stringify(state));const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const base=window.PREFERENCE_API_BASE,qoviaBase=window.QOVIA_API_BASE||base;let busy=false;
 function msg(s){$('message').textContent=s||''}function fmt(t){if(!t)return '';try{return new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}catch{return ''}}
 async function req(path,options={}){if(!base)throw Error('信息搜索服务尚未配置，请稍后再试。');let r;const target=path.startsWith('/api/topics/qovia/')?(state.phase==='setup'?qoviaBase:(state.qovia_endpoint||base)):base;try{r=await fetch(target+path,{...options,headers:{'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout((path==='/api/topics/summary'||path==='/api/topics/qovia/summary')?240000:path.startsWith('/api/topics/search')?80000:45000)})}catch{throw Error('暂时连接不上信息搜索服务，请稍后重试。')}let d;try{d=await r.json()}catch{throw Error('服务返回的数据无法读取。')}if(!r.ok){const e=Error(typeof d.detail==='string'?d.detail:'搜索服务暂时不可用，请稍后重试。');e.status=r.status;throw e}return d}
 function post(path,data){return req(path,{method:'POST',body:JSON.stringify(data)})}
 function buttons(id,handler){$(id).addEventListener('click',handler)}
 function sourceLink(url){try{let u=new URL(url);if(u.protocol==='https:'&&['weibo.com','www.weibo.com','m.weibo.cn','weibo.cn'].includes(u.hostname))return u.href}catch{}return ''}
-function sourceCard(x){let u=sourceLink(x.url);return `<article class="source" data-record-post="${esc(x.id||'')}"><h3>${esc(x.author||'公开帖子')} ${x.published_at?' · '+esc(fmt(x.published_at)):''}</h3><p>${esc(x.text)}</p>${x.truncated||x.text_completeness==='unknown'?'<span class="pill">正文可能不完整</span> ':''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">查看原文 ↗</a>`:''}</article>`}
+function sourceCard(x){let u=sourceLink(x.url);return `<article class="source" data-record-post="${esc(x.id||'')}"><h3>${esc(x.author||'公开帖子')} ${x.published_at?' · '+esc(fmt(x.published_at)):''}</h3><p>${esc(x.text)}</p>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">查看原文 ↗</a>`:''}</article>`}
 function sourceDescription(){return state.snapshot_digest?`资料采集于 ${fmt(state.snapshot_at)}（北京时间），${state.page_count?state.page_count+' 次拉取，':''}去重后 ${state.items.length} 条`:`本批资料共 ${state.items.length} 条`}
 const scales=[['fit','这种方式多大程度上帮助你了解想知道的内容？','完全没有','非常有帮助'],['ease','你觉得这种方式使用起来有多省力？','非常费力','非常省力'],['satisfaction','你对这次查找体验满意吗？','非常不满意','非常满意']];
 const roundQuestions=[
@@ -37,7 +37,7 @@ function comparison(){ $('phase-label').textContent='比较两种方式';$('prog
 let qoviaPage=1,qoviaQuery='',qoviaBusy=false;
 function setup(){
  $('phase-label').textContent='确定话题';$('progress').textContent='1 / 4';
- $('app').innerHTML=`<h1>你想了解什么？</h1><p>两轮使用同一批已保存的历史资料。你的操作和选择会保存用于研究。</p><div class="banner"><strong>神舟二十四号发射与中国空间站首位外籍航天员</strong><br>并非完整舆情；视频或外链内容可能未收录。</div><input id="topic" type="hidden" value="神舟二十四号发射与中国空间站首位外籍航天员"><label for="question">你具体想知道什么？</label><textarea id="question" maxlength="300" placeholder="例如：这件事发生了什么？有哪些不同的说法？">${esc(state.question||'')}</textarea><p class="help">也可以选择一个想了解的问题</p><div class="topics" id="common-questions"><button type="button" class="topic" data-question="这件事发生了什么？">这件事发生了什么？</button><button type="button" class="topic" data-question="大家对这件事有什么看法？">大家对这件事有什么看法？</button><button type="button" class="topic" data-question="巴基斯坦航天员的任务是什么？">巴基斯坦航天员的任务是什么？</button></div><div class="actions"><button id="begin" class="primary">开始查找</button></div>`;
+ $('app').innerHTML=`<h1>你想了解什么？</h1><p>两轮使用同一批已保存的历史资料。你的操作和选择会保存用于研究。</p><div class="banner"><strong>神舟二十四号发射与中国空间站首位外籍航天员</strong></div><input id="topic" type="hidden" value="神舟二十四号发射与中国空间站首位外籍航天员"><label for="question">你具体想知道什么？</label><textarea id="question" maxlength="300" placeholder="例如：这件事发生了什么？有哪些不同的说法？">${esc(state.question||'')}</textarea><p class="help">也可以选择一个想了解的问题</p><div class="topics" id="common-questions"><button type="button" class="topic" data-question="这件事发生了什么？">这件事发生了什么？</button><button type="button" class="topic" data-question="大家对这件事有什么看法？">大家对这件事有什么看法？</button><button type="button" class="topic" data-question="巴基斯坦航天员的任务是什么？">巴基斯坦航天员的任务是什么？</button></div><div class="actions"><button id="begin" class="primary">开始查找</button></div>`;
  $('common-questions').addEventListener('click',event=>{const option=event.target.closest('[data-question]');if(option)$('question').value=option.dataset.question});
  buttons('begin',begin);
 }
@@ -51,7 +51,7 @@ async function begin(){
   const d=await req('/api/topics/qovia/manifest?topic_version=shenzhou24');
   if(!/^[a-f0-9]{64}$/.test(d.revision)||!Number.isInteger(d.total)||d.total<1||d.topic!=='神舟二十四号发射与中国空间站首位外籍航天员')throw Error('新话题资料尚未准备好，请稍后重试。');
   Object.assign(state,{instrument_version:'credamo-round-v1',mode:'qovia',qovia_endpoint:qoviaBase,topic:d.topic,question,snapshot_id:'qovia:'+d.revision,snapshot_digest:d.revision,snapshot_at:null,page_count:null,corpus_total:d.total,items:[],ai:null,ai_job:null,phase:'round',round:0});
-  recorder.checkpoint({action:'start',topic:state.topic,question:state.question,order:state.order});save();msg('');render();
+  recorder.checkpoint({action:'start',topic:state.topic,question:state.question,order:state.order,corpus_revision:state.snapshot_digest});save();msg('');render();
  }catch(e){msg(e.message)}finally{busy=false;if($('begin'))$('begin').disabled=false}
 }
 function qoviaCard(x){return sourceCard({...x,author:'',truncated:x.completeness==='provider_truncated',text_completeness:x.completeness==='provider_truncated'?'partial':x.completeness})}
@@ -68,7 +68,7 @@ async function qoviaSearch(){
 }
 function round(){
  const arm=state.order[state.round];$('phase-label').textContent=`第 ${state.round+1} 轮`;$('progress').textContent=`${state.round+2} / 4`;
- $('app').innerHTML=`<h1>${arm==='human'?'自己查找信息':'AI 帮你整理'}</h1><p>两轮使用同一个历史资料库；视频或外链内容可能未收录。</p><div class="banner"><strong>${esc(state.topic)}</strong><br>${esc(state.question)}</div>${arm==='human'?`<div class="bar"><input type="text" id="filter" placeholder="在历史帖子中搜索"><button id="filter-button">搜索</button></div><p class="help">共 ${state.corpus_total} 条资料，仅展示微博配文；可输入关键词筛选，也可以浏览。</p><div id="sources"></div><div class="actions"><button id="qovia-prev">上一页</button><span id="qovia-page-info"></span><button id="qovia-next">下一页</button></div>`:`<p class="help">AI 会从资料库中挑选微博并整理，请查看引用。</p><button id="get-ai" class="primary">${state.ai?'重新生成摘要':'生成摘要'}</button><p id="ai-status" class="ai-status" role="status" aria-live="polite"></p><div id="ai-result"></div>`}<div class="actions"><button id="to-eval" class="primary" ${arm==='ai'&&!state.ai?'disabled':''}>完成本轮，填写体验</button></div>`;
+ $('app').innerHTML=`<h1>${arm==='human'?'自己查找信息':'AI 帮你整理'}</h1><p>两轮使用同一个历史资料库。</p><div class="banner"><strong>${esc(state.topic)}</strong><br>${esc(state.question)}</div>${arm==='human'?`<div class="bar"><input type="text" id="filter" placeholder="在历史帖子中搜索"><button id="filter-button">搜索</button></div><p class="help">共 ${state.corpus_total} 条资料，仅展示微博配文；可输入关键词筛选，也可以浏览。</p><div id="sources"></div><div class="actions"><button id="qovia-prev">上一页</button><span id="qovia-page-info"></span><button id="qovia-next">下一页</button></div>`:`<p class="help">AI 会从资料库中挑选微博并整理，请查看引用。</p><button id="get-ai" class="primary">${state.ai?'重新生成摘要':'生成摘要'}</button><p id="ai-status" class="ai-status" role="status" aria-live="polite"></p><div id="ai-result"></div>`}<div class="actions"><button id="to-eval" class="primary" ${arm==='ai'&&!state.ai?'disabled':''}>完成本轮，填写体验</button></div>`;
  if(arm==='human'){
   qoviaPage=1;qoviaQuery='';$('filter-button').onclick=()=>{qoviaPage=1;qoviaQuery=$('filter').value.trim();qoviaSearch()};
   $('filter').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('filter-button').click()}});
@@ -111,12 +111,12 @@ async function generate(){
 function formatAnswer(answer){
  // Render only headings actually present in the answer; never invent sections.
  return String(answer||'').split(/\n+/).map(line=>line.trim()).filter(Boolean).map(line=>{
-  const match=line.match(/^(?:#{1,3}\s*)?(事情概况|事件概况|前情和经过|经过与后续|微博上的反应|事件经过|事情经过|前情|经过|后续进展|后续|微博里的观点|不同观点|网友看法|大家的看法|对行业影响|对国产算力|对公司未来|关于是否回归|关于继任人选|关于公司治理)[：:]?\s*(.*)$/);
+  const match=line.match(/^(?:#{1,3}\s*)?(事情概况|事件概况|前情和经过|经过与后续|发射与会师|在轨生活与科学任务|在轨生活|后续安排与关注|后续安排|身份与任务|任务如何开展|训练与合作|自豪与激动|关注合作中的具体细节|关注技术与长期任务|祝福与期待|微博上的反应|事件经过|事情经过|前情|经过|后续进展|后续|微博里的观点|不同观点|网友看法|大家的看法|对行业影响|对国产算力|对公司未来|关于是否回归|关于继任人选|关于公司治理)[：:]?\s*(.*)$/);
   return match?`<div class="answer-section"><h3>${esc(match[1])}</h3>${match[2]?`<p>${esc(match[2])}</p>`:''}</div>`:`<p>${esc(line)}</p>`;
  }).join('');
 }
 function showAI(){
- $('ai-result').innerHTML=`<h2>整理结果</h2>${state.ai.answer_mode==='precomputed'?'<p class="help">已提前整理</p>':''}<div class="answer">${formatAnswer(state.ai.answer)}</div><h2>参考资料</h2>${state.ai.citations.map(qoviaCard).join('')}`;
+ $('ai-result').innerHTML=`<h2>整理结果</h2><div class="answer">${formatAnswer(state.ai.answer)}</div><h2>参考资料</h2>${state.ai.citations.map((x,i)=>sourceCard({...x,author:`参考资料 ${i+1}`})).join('')}`;
 }
 function render(){msg('');if(state.phase==='setup')setup();else if(state.phase==='round')round();else if(state.phase==='evaluation')evaluation();else if(state.phase==='comparison')comparison();else if(state.phase==='done'){$('phase-label').textContent='已完成';$('progress').textContent='完成';$('app').innerHTML=`<h1>已完成，谢谢参与！</h1><p>请复制完成码，返回 Credamo 粘贴提交。</p>${state.receipt?`<p>完成码：<strong>${esc(state.receipt)}</strong></p><button id="copy-code" type="button">复制完成码</button><p id="copy-status" aria-live="polite"></p>`:''}<div class="actions"><button id="restart">再次体验</button></div>`;if($('copy-code'))$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(state.receipt);$('copy-status').textContent='已复制';}catch{$('copy-status').textContent='请长按或选中上方完成码复制。';}};$('restart').onclick=async()=>{try{await recorder.flush();sessionStorage.removeItem(K);location.reload()}catch{if($('copy-status'))$('copy-status').textContent='请先连接网络，保存操作记录后再继续。'}}}else{state.phase='setup';save();setup()}}
 render();

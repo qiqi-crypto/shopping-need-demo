@@ -11,7 +11,7 @@ async function req(path,options={}){if(!base)throw Error('信息搜索服务尚�
 function post(path,data){return req(path,{method:'POST',body:JSON.stringify(data)})}
 function buttons(id,handler){$(id).addEventListener('click',handler)}
 function sourceLink(url){try{let u=new URL(url);if(u.protocol==='https:'&&['weibo.com','www.weibo.com','m.weibo.cn','weibo.cn'].includes(u.hostname))return u.href}catch{}return ''}
-function sourceCard(x){let u=sourceLink(x.url);return `<article class="source" data-record-post="${esc(x.id||'')}"><h3>${esc(x.author||'公开帖子')} ${x.published_at?' · '+esc(fmt(x.published_at)):''}</h3><p>${esc(x.text)}</p>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">查看原文 ↗</a>`:''}</article>`}
+function sourceCard(x,number){let u=sourceLink(x.url);return `<article class="source" ${number?`id="topic-source-${number}"`:''} data-record-post="${esc(x.id||'')}"><h3>${esc(x.author||'公开帖子')} ${x.published_at?' · '+esc(fmt(x.published_at)):''}</h3><p>${esc(x.text)}</p>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">查看原文 ↗</a>`:''}</article>`}
 function sourceDescription(){return state.snapshot_digest?`资料采集于 ${fmt(state.snapshot_at)}（北京时间），${state.page_count?state.page_count+' 次拉取，':''}去重后 ${state.items.length} 条`:`本批资料共 ${state.items.length} 条`}
 const scales=[['fit','这种方式多大程度上帮助你了解想知道的内容？','完全没有','非常有帮助'],['ease','你觉得这种方式使用起来有多省力？','非常费力','非常省力'],['satisfaction','你对这次查找体验满意吗？','非常不满意','非常满意']];
 const roundQuestions=[
@@ -110,13 +110,14 @@ async function generate(){
 }
 function formatAnswer(answer){
  // Render only headings actually present in the answer; never invent sections.
+ const withReferences=text=>esc(text).replace(/\[(\d{1,2})\]/g,(full,n)=>Number(n)>0&&Number(n)<=state.ai.citations.length?`<a href="#topic-source-${Number(n)}">${full}</a>`:full);
  return String(answer||'').split(/\n+/).map(line=>line.trim()).filter(Boolean).map(line=>{
   const match=line.match(/^(?:#{1,3}\s*)?(事情概况|事件概况|前情和经过|经过与后续|发射与会师|在轨生活与科学任务|在轨生活|后续安排与关注|后续安排|身份与任务|任务如何开展|训练与合作|自豪与激动|关注合作中的具体细节|关注技术与长期任务|祝福与期待|微博上的反应|事件经过|事情经过|前情|经过|后续进展|后续|微博里的观点|不同观点|网友看法|大家的看法|对行业影响|对国产算力|对公司未来|关于是否回归|关于继任人选|关于公司治理)[：:]?\s*(.*)$/);
-  return match?`<div class="answer-section"><h3>${esc(match[1])}</h3>${match[2]?`<p>${esc(match[2])}</p>`:''}</div>`:`<p>${esc(line)}</p>`;
+  return match?`<div class="answer-section"><h3>${esc(match[1])}</h3>${match[2]?`<p>${withReferences(match[2])}</p>`:''}</div>`:`<p>${withReferences(line)}</p>`;
  }).join('');
 }
 function showAI(){
- $('ai-result').innerHTML=`<h2>整理结果</h2><div class="answer">${formatAnswer(state.ai.answer)}</div><h2>参考资料</h2>${state.ai.citations.map((x,i)=>sourceCard({...x,author:`参考资料 ${i+1}`})).join('')}`;
+ $('ai-result').innerHTML=`<h2>整理结果</h2><div class="answer">${formatAnswer(state.ai.answer)}</div><h2>参考资料</h2>${state.ai.citations.map((x,i)=>sourceCard({...x,author:`参考资料 ${i+1}`},i+1)).join('')}`;
 }
 function render(){msg('');if(state.phase==='setup')setup();else if(state.phase==='round')round();else if(state.phase==='evaluation')evaluation();else if(state.phase==='comparison')comparison();else if(state.phase==='done'){$('phase-label').textContent='已完成';$('progress').textContent='完成';$('app').innerHTML=`<h1>已完成，谢谢参与！</h1><p>请复制完成码，返回 Credamo 粘贴提交。</p>${state.receipt?`<p>完成码：<strong>${esc(state.receipt)}</strong></p><button id="copy-code" type="button">复制完成码</button><p id="copy-status" aria-live="polite"></p>`:''}<div class="actions"><button id="restart">再次体验</button></div>`;if($('copy-code'))$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(state.receipt);$('copy-status').textContent='已复制';}catch{$('copy-status').textContent='请长按或选中上方完成码复制。';}};$('restart').onclick=async()=>{try{await recorder.flush();sessionStorage.removeItem(K);location.reload()}catch{if($('copy-status'))$('copy-status').textContent='请先连接网络，保存操作记录后再继续。'}}}else{state.phase='setup';save();setup()}}
 render();

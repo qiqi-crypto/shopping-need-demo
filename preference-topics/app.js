@@ -82,19 +82,20 @@ async function generate(){
   // Sessions started before the parallel service keep using the original
   // synchronous endpoint and original corpus. New sessions pin the new origin.
   if(!state.qovia_endpoint){
-   const d=await post('/api/topics/qovia/summary',{revision:state.snapshot_digest,query:state.question});
+   const tracking={participant_id:state.participant_id,round:state.round+1,request_id:crypto.randomUUID(),requested_at:new Date().toISOString(),engineering_test:new URLSearchParams(location.search).get('engineering_test')==='1'};
+   const d=await post('/api/topics/qovia/summary',{revision:state.snapshot_digest,query:state.question,tracking});
    if(d.revision!==state.snapshot_digest||typeof d.answer!=='string'||!d.answer.trim()||!Array.isArray(d.citations)||!d.citations.length)throw Error('AI 没有返回可核对的资料引用。');
    state.ai={answer:d.answer,citations:d.citations,retrieved_count:d.retrieved_count,matched_total:d.matched_total,corpus_total:Number.isInteger(d.corpus_total)?d.corpus_total:null,selection_method:d.selection_method||null,model_context_count:Number.isInteger(d.model_context_count)?d.model_context_count:null,answer_mode:d.answer_mode||'live'};save();$('ai-status').textContent='';showAI();$('to-eval').disabled=false;return;
   }
   // Create the identifier before the request. A dropped connection or reload
   // retries this same job instead of starting another billable workflow.
   const fresh=!state.ai_job;
-  if(fresh){state.ai_job={id:crypto.randomUUID(),revision:state.snapshot_digest,question:state.question};save()}
+  if(fresh){const id=crypto.randomUUID();state.ai_job={id,revision:state.snapshot_digest,question:state.question,tracking:{participant_id:state.participant_id,round:state.round+1,request_id:id,requested_at:new Date().toISOString(),engineering_test:new URLSearchParams(location.search).get('engineering_test')==='1'}};save()}
   const job=state.ai_job;
   if(job.revision!==state.snapshot_digest||job.question!==state.question)throw Error('需求已变化，请重新开始。');
   // On recovery query the existing task first. Never create a second model
   // workflow automatically after a lost response or a server restart.
-  let d=fresh?await post('/api/topics/qovia/summary/jobs',{job_id:job.id,revision:job.revision,query:job.question}):await req('/api/topics/qovia/summary/jobs/'+encodeURIComponent(job.id));
+  let d=fresh?await post('/api/topics/qovia/summary/jobs',{job_id:job.id,revision:job.revision,query:job.question,...(job.tracking?{tracking:job.tracking}:{})}):await req('/api/topics/qovia/summary/jobs/'+encodeURIComponent(job.id));
   while(d.status==='running'){
    if(!$('ai-status'))return;
    $('ai-status').textContent=d.waiting?'正在排队，请稍候…':Number.isInteger(d.total_batches)?`正在整理资料（${d.completed_batches} / ${d.total_batches} 批），请稍候…`:'正在准备整理资料，请稍候…';

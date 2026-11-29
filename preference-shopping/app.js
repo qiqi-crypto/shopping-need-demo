@@ -90,7 +90,8 @@ async function search(){if(loading)return;loading=true;error('');$('result-statu
 async function recommend(){
  if(loading)return;loading=true;error('');$('recommend').disabled=true;$('send-feedback').disabled=true;$('result-status').textContent='AI 正在查找，访问较多时可能需要排队，请稍候…';
  try{
-  const d=await request(API,'/api/preference/shopping/recommend',{method:'POST',body:JSON.stringify({scene:state.scene,category:catalogCategory(),need:contextNeed(state.need),budget:state.budget,revision:state.revision,feedbacks:state.ai_feedbacks,previous_ids:current.map(p=>p.id)})});
+  const tracking={participant_id:state.participant_id,round:state.rounds.length+1,request_id:crypto.randomUUID(),requested_at:new Date().toISOString(),engineering_test:new URLSearchParams(location.search).get('engineering_test')==='1'};
+  const d=await request(API,'/api/preference/shopping/recommend',{method:'POST',body:JSON.stringify({scene:state.scene,category:catalogCategory(),need:contextNeed(state.need),budget:state.budget,revision:state.revision,feedbacks:state.ai_feedbacks,previous_ids:current.map(p=>p.id),tracking})});
   if(!Array.isArray(d.items))throw Error('AI 候选暂不可用。');
   const next=d.items.filter(p=>p&&typeof p.id==='string'&&Number.isFinite(p.display_price??p.price)).slice(0,5).map(p=>({...p,presentation_source:p.presentation_source||d.recommendation_source||'unknown'}));
   if(!next.length)throw Error('没有找到符合要求的商品，可以调整需求后重试。');

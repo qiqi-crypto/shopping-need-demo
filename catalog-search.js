@@ -32,13 +32,19 @@
   const title=norm([p.title,p.title_cn_navigation,p.brand].filter(Boolean).join(' '));
   const attributes=norm(JSON.stringify(p.attributes||{}));
   const category=norm([p.category,p.group].join(' '));
-  const d={title,attributes,category,tokens:new Set(words(title)),grams:grams(String(p.title||''))};cache.set(p,d);return d;
+  const d={title,attributes,category,grams:grams(String(p.title||''))};cache.set(p,d);return d;
  }
  function search(items,query){
-  const q=norm(query).trim(),terms=words(q);const scores=new Map();
-  if(!terms.length)return {items:items.slice(),scores,mode:'browse',matchedCount:items.length,version};
-  const docs=items.map(p=>[p,doc(p)]),anchors=terms.filter(t=>t.startsWith('zz'));
-  const weights=new Map(terms.map(t=>[t,1+Math.log(1+items.length/(1+docs.filter(([,d])=>d.title.includes(t)).length))]));
+  const terms=words(norm(query).trim());
+  if(!terms.length)return {items:items.slice(),scores:new Map(),mode:'browse',matchedCount:items.length,version};
+  return scoreDocuments(items.map(p=>[p,doc(p)]),query,items.length,items);
+ }
+ // An inverted index can omit documents guaranteed to have zero lexical and
+ // fallback overlap. IDF still uses the size of the entire eligible population.
+ function scoreDocuments(docs,query,populationSize,items=[]){
+  const q=norm(query).trim(),terms=words(q),scores=new Map();
+  const anchors=terms.filter(t=>t.startsWith('zz'));
+  const weights=new Map(terms.map(t=>[t,1+Math.log(1+populationSize/(1+docs.filter(([,d])=>d.title.includes(t)).length))]));
   const total=[...weights.values()].reduce((a,b)=>a+b,0);let complete=0;
   const matches=[];
   for(const [p,d] of docs){
@@ -77,5 +83,5 @@
    schedule(chunk);
   });
  }
- const api={search,prepare,version};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.catalogSearch=api;
+ const api={search,prepare,version,doc,norm,words,grams,scoreDocuments};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.catalogSearch=api;
 })(typeof window==='undefined'?globalThis:window);

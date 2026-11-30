@@ -1,1 +1,1 @@
-window.SHOPPING_AGENT_API = 'https://cables-assuming-implementing-sally.trycloudflare.com';
+window.SHOPPING_AGENT_API = 'https://alternatives-restoration-breeds-units.trycloudflare.com';

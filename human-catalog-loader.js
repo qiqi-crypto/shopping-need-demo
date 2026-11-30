@@ -12,7 +12,7 @@ function createHumanCatalogLoader({baseUrl,items,itemMap,revision='',fetchImpl=f
   finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
  }
  function remember(p){
-  if(!p||typeof p.id!=='string'||!scenes.has(p.scene)||!Number.isFinite(p.price)||p.price<=0||!Number.isFinite(p.display_price)||p.display_price<=0||p.display_currency!=='CNY'||!p.images?.[0]?.src)throw Error('商品数据校验失败');
+  if(!p||typeof p.id!=='string'||(!scenes.has(p.scene)&&!(manifest.global_count&&p.scene==='global'))||!Number.isFinite(p.price)||p.price<=0||!Number.isFinite(p.display_price)||p.display_price<=0||p.display_currency!=='CNY'||!p.images?.[0]?.src)throw Error('商品数据校验失败');
   p.images=p.images.map(x=>({...x,src:new URL(x.src,baseUrl+'/').href}));
   const old=itemMap.get(p.id);if(old){if(p._detail_loaded||!old._detail_loaded)Object.assign(old,p);return old;}
   itemMap.set(p.id,p);items.push(p);return p;

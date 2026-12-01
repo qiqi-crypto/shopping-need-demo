@@ -100,6 +100,19 @@ if(!run&&need?.confirmedNeed&&!el('message').value.trim()){
  const text=[request.want,request.budget?'预算：'+request.budget:'',note?'补充要求：'+note:''].filter(x=>typeof x==='string'&&x.trim()).join('\n');
  if(text){el('message').value=text;el('messages').firstElementChild.textContent='已带入你填写的购买需求，可以直接发送，也可以修改。';}
 }
+// The participant explicitly delegated this item on the task form.
+const assignment=window.rsStudyAssignment;
+if(assignment?.arm==='agent_browser'){
+ const launch=JSON.stringify([window.rsIdentity.get()?.participant_id,assignment.assigned_at,assignment.round_index]);
+ if(sessionStorage.getItem('rs_launch_agent')===launch){
+  sessionStorage.removeItem('rs_launch_agent');
+  if(!run&&el('message').value.trim()){
+   if(el('message').value.trim().length===1)el('message').value='我想买'+el('message').value.trim();
+   el('messages').firstElementChild.textContent='正在按你的需求查找商品。';
+   el('chat-form').requestSubmit();
+  }
+ }
+}
 el('finish-shopping').onclick=async()=>{try{if(!['waiting_for_user','waiting_for_feedback','paused','closed','error'].includes(latestState?.status)){finishRequested=true;await api('/api/sessions/'+run.id+'/control/pause',{method:'POST'});el('feedback-status').textContent='正在整理购物车，当前动作完成后自动打开。';return;}showCart();}catch(e){error(e);}};
 function showCart(){
  if(!el('agent-cart').open)cartDetails.record('cart_open',{item_ids:(latestState?.cart||[]).map(p=>p.id),surface:'assistant_cart'});

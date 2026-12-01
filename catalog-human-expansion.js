@@ -31,7 +31,18 @@ function ownedStore(){const saved=load(STORE_KEY,null);if(saved)return saved;con
 let db = ownedStore();
 let researchContext = null;
 try {researchContext=JSON.parse(sessionStorage.getItem('rs_need_handoff_v1') || 'null');} catch {}
-const initialScene = new URLSearchParams(location.search).get('scene');
+// The remote browser has no participant login. Keep its server-assigned catalog
+// and revision when a store link or a reload drops the original query string.
+let params=new URLSearchParams(location.search);
+if(agentBrowserMode){
+ const key='rs_plan_catalog:'+currentOwner();
+ const pinned=sessionStorage.getItem(key);
+ if(pinned)params=new URLSearchParams(pinned);
+ else if(params.get('plan')==='sequential'&&window.studyScenes[params.get('scene')])sessionStorage.setItem(key,params.toString());
+ document.querySelector('.store-header .brand').href='catalog.html?'+params;
+}
+const lockedPlan=window.rsStudyAssignment?.protocol==='shopping-sequential-v1'||(agentBrowserMode&&params.get('plan')==='sequential');
+const initialScene=lockedPlan&&!agentBrowserMode ? window.rsStudyAssignment.context.confirmedNeed.lifeContext.id : params.get('scene');
 let scene = SCENES[initialScene] ? initialScene : 'baby';
 // Both operators load identical scene data. Agent browser uses the local server origin.
 let humanLoader=null,humanManifest=null;
@@ -39,7 +50,7 @@ let humanLoader=null,humanManifest=null;
  document.querySelector('.catalog-total').textContent='商品加载中…';
  $('result-count').textContent='正在加载完整商品库…';
  try{
-  humanLoader=window.createHumanCatalogLoader({baseUrl:agentBrowserMode?location.origin:window.SHOPPING_AGENT_API,items:allItems,itemMap,revision:window.rsStudyAssignment?.catalog_revision||new URLSearchParams(location.search).get('revision')||''});
+  humanLoader=window.createHumanCatalogLoader({baseUrl:agentBrowserMode?location.origin:window.SHOPPING_AGENT_API,items:allItems,itemMap,revision:window.rsStudyAssignment?.catalog_revision||params.get('revision')||''});
   humanManifest=await humanLoader.initialize();fxReference=humanManifest.fx_reference;window.M5_CATALOG.fx_reference=fxReference;await humanLoader.load(scene);
   document.querySelector('.catalog-total').textContent=(humanManifest.global_count||Object.values(humanManifest.counts).reduce((a,b)=>a+b,0)).toLocaleString('zh-CN')+' 件商品，慢慢挑';
   window.M5_CATALOG.version='human-expansion-'+humanManifest.revision;
@@ -97,6 +108,10 @@ function renderSceneTabs() {
  });
  $('query').placeholder=searchScope==='all'?'搜索全库商品、品牌、规格':'搜索当前场景的商品、品牌、规格';
  $('scene-heading').textContent=searchScope==='all'?'全库商品':SCENE_COPY[scene][0];$('scene-description').textContent=searchScope==='all'?'按关键词和价格查找各类商品。':SCENE_COPY[scene][1];
+ if(lockedPlan){
+  $('scene-tabs').textContent=window.studyScenes[scene].label;
+  return;
+ }
  $('scene-tabs').innerHTML=Object.entries(SCENES).map(([id,label])=>`<button data-scene="${id}" aria-pressed="${searchScope==='scene'&&scene===id}">${label} <small>· ${humanManifest?.counts?.[id]??allItems.filter(p=>p.scene===id).length}</small></button>`).join('');
  $('scene-tabs').querySelectorAll('button').forEach(b=>b.onclick=async()=>{if(!activeSession())return;const next=b.dataset.scene;
   {const buttons=[...$('scene-tabs').querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);try{await humanLoader.load(next);}catch(e){toast(e.message);return;}finally{buttons.forEach(x=>x.disabled=false);}}

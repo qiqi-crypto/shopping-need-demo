@@ -86,7 +86,11 @@ async function poll(){if(!run||polling)return;polling=true;try{const s=await(awa
 for(const command of ['stop'])el(command).onclick=async()=>{if(command==='stop'&&el('stop').textContent==='开始新一轮'){sessionStorage.removeItem('shopping_agent_session');location.reload();return;}try{await api('/api/sessions/'+run.id+'/control/'+command,{method:'POST'});await poll();}catch(e){error(e);}};
 el('export').onclick=async()=>{try{const data=await(await api('/api/sessions/'+run.id+'/export')).json();const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='shopping-agent-'+run.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){error(e);}};
 const entryScene=new URLSearchParams(location.search).get('scene');if(entryScene)el('scene').value=entryScene;
-if(window.rsStudyAssignment?.protocol==='shopping-sequential-v1')el('scene').disabled=true;
+if(window.rsStudyAssignment?.protocol==='shopping-sequential-v1'){
+ const scene=window.rsStudyAssignment.context.confirmedNeed.lifeContext.id;
+ el('scene').replaceChildren(new Option(window.studyScenes[scene].label,scene,true,true));
+ el('scene').disabled=true;
+}
 let need=null;try{need=JSON.parse(sessionStorage.getItem('rs_need_handoff_v1'));}catch{}
 // The server's current study assignment is authoritative; a leftover draft in
 // this tab must not replace the confirmed need for either shopping round.

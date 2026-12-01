@@ -8,15 +8,21 @@
  function modeButton(value){mode=value;for(const [id,v] of [['self','self_browser'],['agent','agent_browser']])$(id).setAttribute('aria-pressed',String(v===mode));}
  $('self').onclick=()=>modeButton('self_browser');$('agent').onclick=()=>modeButton('agent_browser');
  $('restore').onclick=()=>$('identity-connect').click();
- function updateIdentity(){const connected=!!window.rsIdentity.get();$('restore').hidden=false;$('restore').textContent=connected?'切换或恢复个人记录':'回访登录';}
+ function updateIdentity(){const identity=window.rsIdentity.get();if(identity?.username)$('return-username').value=identity.username;const connected=!!identity;$('restore').hidden=false;$('restore').textContent=connected?'切换或恢复个人记录':'回访登录';}
  window.addEventListener('rs-identity-changed',()=>{updateIdentity();$('resume-old').hidden=true;status.textContent='';restore();});updateIdentity();
+ function showScene(context){
+  const scene=window.studyScenes[context?.confirmedNeed?.lifeContext?.id];
+  $('plan-title').textContent=scene?scene.label+'购物计划':'我的购物计划';
+  $('plan-situation').textContent=scene?.situation||'';
+ }
+ showScene(initial);
  function goActive(a){
   if(a.context)sessionStorage.setItem('rs_need_handoff_v1',JSON.stringify(a.context));
   sessionStorage.setItem('rs_study_entry',JSON.stringify(a));
-  location.replace((a.arm==='agent_browser'?'agent.html':'catalog.html')+'?v=20261126-balanced1&scene=moving');
+  location.replace((a.arm==='agent_browser'?'agent.html':'catalog.html')+'?scene='+encodeURIComponent(a.context.confirmedNeed.lifeContext.id));
  }
  function render(a){
-  state=a;if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
+  state=a;showScene(a.context);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
   if(a.arm){goActive(a);return;}
   $('setup').hidden=true;$('dashboard').hidden=false;
   $('budget-total').textContent=money(a.budget);$('budget-spent').textContent=money(a.spent||0);
@@ -36,23 +42,22 @@
   }else if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
   else if(a.task_count>=5)$('finish-hint').textContent='你可以结束体验，也可以继续添加需求，最多 8 个。';
   else $('finish-hint').textContent='还需完成 '+(5-a.task_count)+' 个需求，之后可以结束体验；最多可完成 8 个。';
-  if(!a.task_count&&initial?.confirmedNeed?.currentWords){$('need').value=initial.confirmedNeed.currentWords.want||'';$('item-budget').value=initial.confirmedNeed.currentWords.budget||'';}
+  if(!a.task_count&&a.context?.confirmedNeed?.currentWords){$('need').value=a.context.confirmedNeed.currentWords.want||'';$('item-budget').value=a.context.confirmedNeed.currentWords.budget||'';}
  }
  async function restore(){
   if(!window.rsIdentity.get())return;
-  try{const a=await window.rsIdentity.request('/api/participant/study');if(a.protocol==='shopping-sequential-v1'){if(a.completed&&sessionStorage.getItem('rs_restart_completed_study')===a.assigned_at&&initial?.confirmedNeed)return;render(a);return;}if(!a.completed){status.textContent='你有尚未完成的原购物体验，请先完成；原有记录不会被覆盖。';$('resume-old').hidden=false;$('resume-old').onclick=()=>{if(a.context)sessionStorage.setItem('rs_need_handoff_v1',JSON.stringify(a.context));const scene=a.context?.confirmedNeed?.lifeContext?.id||'baby';location.href=(a.arm==='agent_browser'?'agent.html':'catalog.html')+'?v=20261126-balanced1&scene='+encodeURIComponent(scene);};}}
+  try{const a=await window.rsIdentity.request('/api/participant/study');if(a.protocol==='shopping-sequential-v1'){if(a.completed&&!new URLSearchParams(location.search).has('resume')&&window.studyScenes[initial?.confirmedNeed?.lifeContext?.id]&&initial.confirmedNeed.confirmedAt!==a.context?.confirmedNeed?.confirmedAt)return;render(a);return;}if(a.completed&&new URLSearchParams(location.search).has('resume')){location.replace('completed.html');return;}if(!a.completed){status.textContent='你有尚未完成的原购物体验，请先完成；原有记录不会被覆盖。';$('resume-old').hidden=false;$('resume-old').onclick=()=>{if(a.context)sessionStorage.setItem('rs_need_handoff_v1',JSON.stringify(a.context));const scene=a.context?.confirmedNeed?.lifeContext?.id||'baby';location.href=(a.arm==='agent_browser'?'agent.html':'catalog.html')+'?v=20261126-balanced1&scene='+encodeURIComponent(scene);};}}
   catch(e){if(e.status!==404)status.textContent='暂时无法恢复购物进度，请检查连接或切换个人记录。';}
  }
  $('start-plan').onclick=async()=>{
-  status.textContent='';const budget=Number($('total-budget').value);
-  if(!Number.isFinite(budget)||budget<=0||budget>10000000){status.textContent='请输入有效的搬家购物总预算。';return;}
-  if(!initial?.confirmedNeed||initial.confirmedNeed.lifeContext?.id!=='moving'){status.textContent='请先从首页选择搬家场景并填写需求。';return;}
+  status.textContent='';const budget=5000;
+  if(!window.studyScenes[initial?.confirmedNeed?.lifeContext?.id]){location.href='index.html';return;}
+  const enteredName=$('return-username').value.trim();
+  if(!enteredName){status.textContent='请输入用户名，方便以后回访。';return;}
   setBusy($('start-plan'),true);
   try{
    await window.rsIdentity.ensure();
-   const username=$('return-username').value.trim();
-   if(!username)throw Error('请输入用户名，方便以后回访。');
-   const saved=await window.rsIdentity.request('/api/participant/username',{username});
+   const saved=await window.rsIdentity.request('/api/participant/username',{username:enteredName});
    window.rsIdentity.remember({...window.rsIdentity.get(),username:saved.username});
    await window.rsLinkVisit?.();
    initial=await window.purchaseHistory.submit(initial);

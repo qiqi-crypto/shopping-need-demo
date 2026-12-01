@@ -29,7 +29,7 @@
 :root{--ink:#292929;--muted:#777;--green:#e95514;--line:#e7e7e7;--paper:#fff;--bg:#f6f6f6;--soft:#fff0e5;--orange:#db581a;--radius:10px}
 header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180px)/2));border-bottom:2px solid var(--green)}.brand strong{font-size:23px;color:var(--green)}.brand .mark{border-radius:7px}.panel{box-shadow:none}.scene-card,.life-card,.history-editor,.past-card,.secondary,.primary{border-radius:6px}.scene-card[aria-pressed=true],.life-card[aria-pressed=true],.pair-card.selected{background:#fff4eb;border-color:var(--green)}.history-editor{background:#fafafa}.task-context,.notice,.research .note{background:#fff5ed;color:#835333}.progress{background:#fafafa}.top-action{border-radius:5px;border-color:#ddd}.intro{padding-top:16px}.intro h1{font-size:28px}.brand small{font-size:11px}.task-context{border-radius:5px}.primary:hover{background:#cf470b}.scene-card:hover,.life-card:hover{border-color:#f3a078;background:#fff8f2}
 @media(max-width:540px){header{padding:16px}.brand strong{font-size:20px}.intro h1{font-size:25px}}
-.moving-entry{margin:0 0 28px;padding:22px;border:1px solid #f1c9b4;border-radius:10px;background:#fff8f3}.moving-entry h3{margin:0 0 7px;font-size:20px}.moving-entry p{margin:0 0 15px;color:#6f5b50;font-size:15px;line-height:1.65}.moving-entry .entry-note{margin:10px 0 0;color:#7b6d65;font-size:13px}.scene-heading{font-size:15px;margin:0 0 10px}
+.life-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.life-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:20px}.life-card[aria-pressed=true]{padding:19px}.life-card strong{font-size:21px}.life-card .situation{font-size:15px;font-weight:400;line-height:1.65;color:#5b524d}.life-card .scene-examples{font-size:13px;color:#74665f}.return-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}@media(max-width:620px){.life-grid{grid-template-columns:1fr}}
   .choice-grid>button[aria-pressed=true]{background:var(--soft);border:2px solid var(--green);font-weight:700}
 </style>
 
@@ -40,7 +40,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
   <div style="display:flex;gap:12px;align-items:center"><button class="top-action" id="view-toggle" aria-pressed="false">研究说明</button></div>
 </header>
 <main class="wrap">
-  <div class="intro"><h1>找到适合你的。</h1><p>选个生活场景，聊聊买过的，再说这次想买什么。</p></div>
+  <div class="intro"><h1>你的连续购物计划</h1><p>选择一个场景，从这个月的第一件需求开始。</p></div>
   <div class="layout participant" id="layout">
     <div class="panel">
       <ol class="progress" aria-label="填写进度"><li><span>1</span>生活场景</li><li><span>2</span>买过什么</li><li><span>3</span>这次需求</li><li><span>4</span>确认</li></ol>
@@ -48,14 +48,11 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
         <aside id="task-context" class="task-context" aria-label="本次购物背景" hidden><div><small>这次的生活场景</small><strong id="task-context-scene"></strong><p id="task-context-reason"></p></div><button class="ghost" id="change-life">修改</button></aside>
 
         <section id="step-life" aria-labelledby="title-life">
-          <div class="step-label">01 / 选择场景</div><h2 id="title-life" tabindex="-1">从一个购物场景开始</h2><p class="lead">选择适合你的购物体验。</p>
-          <div class="moving-entry"><h3>🏠 搬家安家 · 连续购物</h3><p>想象你正在布置新家，逐个提出 8 个不同的购物需求。每件开始前，你可以选择自己搜索或让购物助手帮忙；两种方式各至少使用 3 次。</p><button class="primary" id="start-moving" type="button">开始搬家购物 →</button> <button class="secondary" type="button" onclick="document.getElementById('identity-connect').click()">回访登录</button><p class="entry-note">接下来先填写近期买过的商品，再确认第一个需求和搬家预算。</p></div>
-          <h3 class="scene-heading">或从全部生活场景中选择</h3>
-          <div class="life-grid" id="life-grid" aria-label="生活场景"></div>
-          <div id="life-detail" hidden><h3 id="life-detail-title">最近发生了什么？</h3><div class="subscene-grid" id="life-subscenes" aria-label="具体情况"></div></div>
-          <details class="optional-input"><summary>其他原因 / 自己说</summary><label for="life-other" class="sr-only">自己的场景</label><input id="life-other" type="text" maxlength="400" placeholder="比如刚养猫，家里还没有它的用品"></details>
-          <p id="life-error" class="error" role="alert" hidden>选一个场景，再选原因；也可以直接写下你的情况。</p>
-          <div class="actions"><button class="text-btn" id="life-none">最近没有购买需求</button><button class="primary" id="life-next">继续 →</button></div>
+          <div class="step-label">01 / 选择场景</div><h2 id="title-life" tabindex="-1">从一个购物场景开始</h2><p class="lead">本次模拟预算为 5,000 元。你将逐个提出 8 个不同的商品需求，买什么、先买哪件都由你决定。每件开始时选择自己搜索或委托购物助手，两种方式各至少用 3 次。</p>
+          <div class="life-grid" id="life-grid" aria-label="选择本次购物场景"></div>
+          <p id="life-error" class="error" role="alert" hidden>请先选择本次购物的场景。</p>
+          <div class="return-actions"><button class="primary" id="life-next">使用所选场景，继续 →</button><button class="secondary" id="return-visit" type="button">回访登录</button><button class="secondary" id="resume-plan" type="button" hidden>继续上次的购物</button></div>
+          <p id="saved-plan-note" class="hint" hidden></p>
         </section>
         <section id="step-history" aria-labelledby="title-history" hidden>
           <div class="step-label">02 / 了解你的喜好</div><h2 id="title-history" tabindex="-1">以前买过哪些？</h2><p class="lead" id="history-context"></p>
@@ -63,7 +60,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
           <div id="history-manual-panel">
           <div id="history-list" class="history-list" aria-live="polite"></div>
           <form id="history-form" novalidate>
-            <div class="history-editor"><div class="field"><label for="past-item">商品名称 <span class="optional">可与链接任选一项填写</span></label><input id="past-item" type="text" maxlength="250" placeholder="例如：奶瓶、猫粮、跑鞋……"></div>
+            <div class="history-editor"><div class="field"><label for="past-item">商品名称 <span class="optional">可与链接任选一项填写</span></label><input id="past-item" type="text" maxlength="250" placeholder="填写你实际买过的商品"></div>
             <div class="field"><label for="past-reference">商品链接 <span class="optional">可选，来自任意购物平台</span></label><input id="past-reference" type="url" inputmode="url" maxlength="2048" placeholder="粘贴商品页面链接，例如 https://…"><p class="hint">请提供商品页面链接，不要填写包含姓名、地址或订单信息的链接。</p></div>
             <div class="field"><label for="past-brand">品牌 / 型号 <span class="optional">记得的话再填</span></label><input id="past-brand" maxlength="150" placeholder="例如：品牌或型号"></div><p id="history-error" class="error" role="alert" hidden></p><div class="actions history-actions"><button type="button" class="ghost" id="history-cancel">清空这件</button><button class="secondary" id="history-save" type="submit">记下这件</button></div></div>
           </form>
@@ -119,10 +116,10 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
           <div class="actions"><button class="secondary" id="back-5">← 返回</button><button class="primary" id="confirm-next">确认 →</button></div>
         </section>
         <section id="step-6" aria-labelledby="title-6" hidden>
-          <div class="success-icon" aria-hidden="true">✓</div><div class="step-label">已确认 · 购物流程预览</div><h2 id="title-6" tabindex="-1">按你的需求，进入购物。</h2><p class="lead" id="route-intro"></p>
+          <div class="success-icon" aria-hidden="true">✓</div><div class="step-label">已确认 · 第一个需求</div><h2 id="title-6" tabindex="-1">按你的需求，进入购物。</h2><p class="lead" id="route-intro"></p>
           <div class="notice" id="eligibility-note" hidden></div><div class="card" id="route-card"></div>
-          <div class="switcher" id="demo-switch" aria-label="演示操作方式"><button id="show-human">预览真人流程</button><button id="show-agent">预览 Agent 流程</button></div><p class="small" id="demo-switch-help">进入前会说明购物车和最终选择方式；系统随机安排本次购物方式。</p>
-          <button class="primary" id="enter-catalog">阅读购物说明，开始 →</button>
+          <div class="switcher" id="demo-switch" aria-label="演示操作方式"><button id="show-human">预览真人流程</button><button id="show-agent">预览 Agent 流程</button></div><p class="small" id="demo-switch-help">每个需求开始时，由你选择购物方式。</p>
+          <button class="primary" id="enter-catalog">进入购物计划 →</button>
           <details><summary>查看确认后的需求记录</summary><pre id="frozen-card"></pre></details>
           <div class="field"><label for="feedback">购物中又想到新的要求？<span class="optional">仅演示</span></label><textarea id="feedback" maxlength="600" placeholder="补充、纠正、要求重新比较，或者决定不买，都可以。"></textarea><button class="secondary" id="add-feedback" style="margin-top:10px">记录这次补充</button><p id="feedback-status" class="hint" role="status"></p><ul class="feedback-list" id="feedback-list"></ul></div>
           <div class="notice">新的补充另存，不覆盖此前的需求。需求卡和对话不直接输入只看商城痕迹的 RS_Agent 模型。</div>
@@ -145,7 +142,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
   </div>
   <p class="footer">演示版 · 需求确认后进入购物说明。浏览与对话按实验说明记录。<br></p>
 </main>
-<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=return-202612"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=20261116-dataset1"></script><script src="visit-telemetry.js?v=20261116-dataset1"></script><script src="study-config.js?v=20261115"></script><script src="purchase-history.js?v=20261115-flow4"></script>
+<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=return-202612"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=20261116-dataset1"></script><script src="visit-telemetry.js?v=20261116-dataset1"></script><script src="study-scenes.js?v=month1"></script><script src="purchase-history.js?v=20261115-flow4"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -221,34 +218,30 @@ const templates = {
   other: {label:'其他类别',keywords:null,scenes:[['daily','⌂','日常使用','想改善平时遇到的问题'],['event','◷','特定活动','因为一件已计划的事情需要购买'],['replace','↺','替换 / 补充','旧的不好用、用完了，或需要补充'],['gift','◇','给别人用','需要考虑实际使用者的需要']],avoids:[['setup','上手太麻烦','需要花很多时间才能开始使用'],['maintenance','后续维护麻烦','清理、保养、补充耗材等'],['size','太占空间','存放、携带或实际摆放受限']],questions:[]}
 };
 
-const lifeScenes={
- baby:{label:'母婴 / 育儿',icon:'🧸',sub:['即将 / 刚迎来宝宝','孩子长大，旧用品不合适了','常用品快用完了','准备带孩子出门']},
- moving:{label:'搬家 / 安家',icon:'🏠',sub:['模拟搬家，准备布置新家','刚搬家，缺一些东西','准备搬家，提前添置','家里收纳空间不够','旧家具 / 用品需要换']},
- pets:{label:'宠物生活',icon:'🐾',sub:['刚养 / 准备养宠物','粮食或耗材快用完了','旧用品不好用','准备带宠物出门']},
- daily:{label:'日常生活',icon:'🧺',sub:['日用品快用完了','旧的坏了 / 不好用','换季，需要添置','一直有个生活小麻烦']},
- sports:{label:'运动 / 户外',icon:'🏃',sub:['刚开始一种运动','旧装备损坏 / 不合适','已经约好运动或户外活动','想提高使用舒适度']},
- work:{label:'通勤 / 学习',icon:'🎒',sub:['开始上班 / 上学','通勤方式变了','开始在家办公','原来的用品不够用']},
- travel:{label:'旅行 / 出行',icon:'🧳',sub:['已经计划好旅行','即将出差 / 探亲','旧行李用品不好用','需要更轻便地出门']},
- kitchen:{label:'厨房 / 饮食',icon:'🍳',sub:['开始自己做饭','食品 / 耗材快用完了','旧厨具不好用','厨房空间不够用']},
- care:{label:'个人洗护',icon:'🫧',sub:['常用品快用完了','现在用的体验不好','季节 / 生活习惯变了','准备出门，需要便携装']},
- gifts:{label:'送礼 / 聚会',icon:'🎁',sub:['亲友生日 / 节日快到了','准备探望亲友','已经计划好聚会','想表达感谢或纪念']},
- other:{label:'其他场景',icon:'✎',sub:[]}
-};
+const lifeScenes=window.studyScenes;
 
 const orderStateLabels={unknown:'订单状态未填',completed:'已买到 / 保留了',refunded:'退货 / 退款了',cancelled:'取消 / 未付款',pending:'还在等收货'};
 // Keep the manual source value for compatibility with already collected records.
 let historyMethod='manual';
 
 const historyLabels={bought:{unknown:'购买情况未填',self:'我买过',others:'别人买的',no:'没买过',unsure:'记不清是否买过'},used:{unknown:'使用情况未填',yes:'用过',no:'没用过',unsure:'记不清是否用过'},rating:{unknown:'暂不评价',like:'喜欢',neutral:'一般',dislike:'不喜欢'},repeat:{unknown:'复购未明确',yes:'又买过同款',no:'未复购'}};
-let selectedLife=null,selectedSub=null,pastItems=[],historyEditId=null,historyNextId=1,historyStatus='not_answered',historyBaseline=null;
-function lifeContext(){return {id:selectedLife,label:lifeScenes[selectedLife]?.label||'自定义场景',detail:selectedSub||null,other:$('life-other').value.trim(),reason:[selectedSub,$('life-other').value.trim()].filter(Boolean).join('；')};}
-function lifeContextComplete(){return Boolean((selectedLife&&selectedSub)||$('life-other').value.trim());}
-function lifeText(){const c=lifeContext();return [c.label,c.detail,c.other].filter(Boolean).join(' · ');}
+let selectedLife=null,pastItems=[],historyEditId=null,historyNextId=1,historyStatus='not_answered',historyBaseline=null;
+function lifeContext(){
+ const scene=lifeScenes[selectedLife];
+ return {id:selectedLife,label:scene?.label||'',detail:scene?.situation||null,other:'',reason:scene?.situation||'',design: 'month-scenes-v1'};
+}
+function lifeText(){const scene=lifeScenes[selectedLife];return scene ? scene.label+' · '+scene.situation : '';}
 function renderLife(){
- $('life-grid').replaceChildren(...Object.entries(lifeScenes).map(([id,c])=>{const b=document.createElement('button');b.className='scene-card life-card';b.type='button';b.setAttribute('aria-pressed',String(selectedLife===id));b.innerHTML='<span class="icon" aria-hidden="true">'+c.icon+'</span><strong>'+esc(c.label)+'</strong>';
- b.addEventListener('click',()=>{if(selectedLife!==id){selectedLife=id;selectedSub=null;}record('life_scene_selected',{id});renderLife();updateData();});return b;}));
- $('life-detail').hidden=!selectedLife||!lifeScenes[selectedLife].sub.length;
- $('life-subscenes').replaceChildren(...(lifeScenes[selectedLife]?.sub||[]).map(label=>{const b=document.createElement('button');b.className='secondary subscene';b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(selectedSub===label));b.addEventListener('click',()=>{selectedSub=selectedSub===label?null:label;record('life_detail_selected',{detail:selectedSub});renderLife();updateData();});return b;}));
+ $('life-grid').replaceChildren(...Object.entries(lifeScenes).map(([id,scene])=>{
+  const card=document.createElement('button');card.type='button';card.className='scene-card life-card';card.dataset.scene=id;
+  card.setAttribute('aria-pressed',String(selectedLife===id));
+  const title=document.createElement('strong');title.textContent=scene.label;
+  const description=document.createElement('span');description.className='situation';description.textContent=scene.situation;
+  const examples=document.createElement('span');examples.className='scene-examples';examples.textContent='例如：'+scene.examples;
+  card.append(title,description,examples);
+  card.onclick=()=>{selectedLife=id;$('life-error').hidden=true;record('life_scene_selected',{id});renderLife();$('life-grid').querySelector('[data-scene="'+id+'"]').focus();updateData();};
+  return card;
+ }));
 }
 function historyDraft(){
  const old=pastItems.find(x=>x.id===historyEditId);
@@ -292,7 +285,7 @@ const strengthLabels = {unknown:'还没想过 / 不确定',okay:'可以接受',s
 const otherChoiceLabels = {neither:'两个都不合适',either:'都可以，没明显偏好',unknown:'信息不够，暂时选不出',skip:'这题与我无关 / 跳过'};
 const originalLabels = {want:'原本想买什么',reason:'为什么现在想买',budget:'原来的预算',timing:'原定时间',stage:'目前阶段',withoutStudy:'没有研究时的打算'};
 const notes = {
-  life:{title:'场景由用户自己选择',text:'先问真实生活情况，不指定必须购买的商品。',items:['一次围绕一个场景，可以返回更换。','场景选择只是自报，不证明购买意愿。','母婴、宠物等不采集健康诊断或身份信息。']},
+  life:{title:'场景由用户自己选择',text:'先问真实生活情况，不指定必须购买的商品。',items:['一次围绕一个场景，可以返回更换。','场景选择只是自报，不证明购买意愿。','每个需求单独选择购物方式。']},
   history:{title:'订单回忆不等于完整购买日志',text:'填写近期购买商品的名称或商品链接。',items:['商品和链接均由参与者自报，尚未核验或匹配商品库。','不编造历史候选集合或浏览顺序。','可用于讨论偏好初始化；不能代替完整历史会话。']},
   1:{title:'记录商品选项引导前的原话',text:'预算和购买打算也先记录，避免先看示例价格再反推自己的计划。',items:['不提前安排真人或 Agent 条件。','此时已选场景、回忆历史；记录这些提示，再保存这次需求。','后续修改另记；“会买”的自报并非真实性标签。']},
   2:{title:'从商品类别走到实际场景',text:'按明确关键词建议类别，由用户核对；场景卡帮助回忆实际用途。',items:['水杯、耳机、背包有专用模板，其他类别走通用入口。','可以多选、补写或全部跳过；不默认选中任何场景。','模板是研究者提供的提示，其答案不能冒充自发原话。']},
@@ -311,7 +304,7 @@ function record(type, payload={}) {
   events.push({index:events.length+1,time:NOW(),type,...copy(payload)});
 }
 function rawDraft() {
-  return {want:$('need').value.trim(),reason:$('reason').value.trim(),budget:$('budget').value.trim(),timing:selectedLife==='moving'?null:$('timing').value,stage:selectedLife==='moving'?null:$('purchase-stage').value,withoutStudy:selectedLife==='moving'?null:$('without-study').value};
+  return {want:$('need').value.trim(),reason:$('reason').value.trim(),budget:$('budget').value.trim(),timing:null,stage:null,withoutStudy:null};
 }
 function guessCategory(text) {
   const matches=Object.entries(templates).filter(([key,value])=>key!=='other' && value.keywords.test(text));
@@ -329,9 +322,9 @@ function dataSnapshot(){return {prototypeVersion:'order-context-v2',notice:'研�
 function updateData(){$('data-preview').textContent=JSON.stringify(dataSnapshot(),null,2);}
 function setStep(next){
   step=next;window.rsVisitEvent?.('questionnaire_step',{step:String(next)});
-  const moving=selectedLife==='moving';$('timing-field').hidden=moving;$('stage-field').hidden=moving;$('intent-field').hidden=moving;$('budget-label').textContent=moving?'这件商品的预算（可选）':'原本的预算';
-  if(next===1&&moving)$('current-context').textContent='假设你正在布置新家，先写下第一件想找的商品。';
-  $('task-context').hidden=next==='life'||next==='none'||next==='history';$('task-context-scene').textContent=lifeContext().label;$('task-context-reason').textContent='为什么现在需要：'+(lifeContext().reason||'尚未说明');
+  $('timing-field').hidden=true;$('stage-field').hidden=true;$('intent-field').hidden=true;$('budget-label').textContent='这件商品的预算（可选）';
+  if(next===1)$('current-context').textContent=lifeScenes[selectedLife].firstNeed;
+  $('task-context').hidden=next==='life'||next==='none'||next==='history';$('task-context-scene').textContent=lifeContext().label;$('task-context-reason').textContent=lifeContext().reason;
   ['life','history',1,2,3,4,5,6].forEach(n=>$('step-'+n).hidden=n!==next);
   $('no-need-state').hidden=next!=='none';
   const phase=next==='life'?1:next==='history'?2:([1,2,3,4].includes(next)?3:([5,6].includes(next)?4:0));document.querySelectorAll('.progress li').forEach((li,i)=>{li.classList.toggle('current',i+1===phase);li.classList.toggle('done',phase>0&&i+1<phase);if(i+1===phase)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});
@@ -422,32 +415,7 @@ function goEdit(target){
   if(target==='life')renderLife();if(target==='history')renderHistory();
   if(target===2)renderScenes();if(target===3)renderAvoids();if(target===4){preparePairs();pairIndex=0;renderPair();}setStep(target);
 }
-function eligible(d){if(d?.lifeContext?.id==='moving')return true;if(!window.SHOPPING_STUDY_CONFIG?.requirePurchaseIntent)return true;return d.currentWords.withoutStudy==='want';}
-function screenOut(){
- record('screened_out',{reason:'purchase_intent_not_confirmed',answer:$('without-study').value});
- sessionStorage.removeItem('rs_need_handoff_v1');
- setStep('none');$('title-none').textContent='感谢你的时间';
- $('no-need-state').querySelector('p').textContent='根据你目前的购买计划，你暂不符合本次研究的参与要求。本次填写到这里结束，谢谢。';
- $('return-start').hidden=true;
-}
-$('without-study').addEventListener('change',()=>{if(selectedLife!=='moving'&&window.SHOPPING_STUDY_CONFIG?.requirePurchaseIntent&&$('without-study').value&&$('without-study').value!=='want')screenOut();});
 function renderRoute(){
-  if(!baseline)return;
-  $('demo-switch-help').textContent=selectedLife==='moving'?'进入后设置搬家预算，并为每个购物需求自行选择搜索方式。':'进入前会说明购物车和最终选择方式；系统随机安排本次购物方式。';
-  const okay=eligible(baseline),alreadySelected=baseline.currentWords.stage==='已经选定具体商品，只需要购买';
-  $('demo-switch').hidden=!researchView||!okay;$('eligibility-note').hidden=okay;
-  $('eligibility-note').textContent='你可以继续了解，不需要承诺购买。这一版演示先停在需求澄清，不把自报答案作为真实招募资格判定。';
-  if(!okay){$('route-intro').textContent='保留现在的想法，等计划明确时再开始。';$('route-card').innerHTML='<h3>先不安排购物方式</h3><p class="small">正式实验需要了解原有需求和实际可购买的商品，不能仅凭表单判断真实性。</p>';}
-  else{
-    const agent=route==='A';$('route-intro').textContent=(agent?'下面预览 Agent 协助购物。':'下面预览真人直接购物。')+(alreadySelected?'你已选定商品，本轮属于执行购买，不强制重新比较。':'你仍然可以改选、继续了解或决定不买。');
-    const stages=agent?[
-      [alreadySelected?'核对选定商品':'Agent 根据确认的需求查找',alreadySelected?'核对型号、规格、实际价格和库存。':'接收已确认的要求及未确定项，自主选择搜索、查看、比较或核实。'],
-      ['用户可以反馈、改选或接管','Agent 提问或给出候选时，用户可以纠正，也可以要求继续找。'],
-      ['形成实际购物结果','分别记录推荐、用户接受或改选，以及授权后的实际购买；不要求一定下单。']
-    ]:[['按平时的方式购物',alreadySelected?'核对已经选定的商品，决定是否继续购买。':'在同一商城自行搜索、浏览、比较。'],['需要改变想法时照常改变','允许返回、调整要求、选择其他商品或不买。'],['记录实际结果','保留最终选择、购买、取消及未购买的区别。']];
-    $('route-card').innerHTML='<div class="route-title"><h3>'+(agent?'Agent 协助购物':'真人直接购物')+'</h3><span class="tag">仅流程预览</span></div><ol class="flow">'+stages.map(([a,b])=>'<li><strong>'+a+'</strong><p>'+b+'</p></li>').join('')+'</ol>';
-    $('show-human').classList.toggle('active',!agent);$('show-agent').classList.toggle('active',agent);
-  }
   $('frozen-card').textContent=JSON.stringify(baseline,null,2);updateData();
 }
 function clearGuided(reason){
@@ -457,7 +425,7 @@ function clearGuided(reason){
 }
 
 $('next-1').addEventListener('click',()=>{
-  const d=rawDraft();if(selectedLife!=='moving'&&window.SHOPPING_STUDY_CONFIG?.requirePurchaseIntent){if(!d.withoutStudy){$('error-1').textContent='请选择你的购买打算。';$('error-1').hidden=false;return;}if(d.withoutStudy!=='want'){screenOut();return;}}if(!d.want){$('error-1').hidden=false;$('need').focus();return;}$('error-1').hidden=true;
+  const d=rawDraft();if(!d.want){$('error-1').hidden=false;$('need').focus();return;}$('error-1').hidden=true;
   if(!original){original=Object.freeze({...copy(d),capturedAt:NOW()});categoryGuess=guessCategory(d.want);category=categoryGuess;record('initial_unprompted_captured',{data:original});}
   else{record('original_fields_revised',{data:d});const newGuess=guessCategory(d.want);if(newGuess!==categoryGuess){clearGuided('商品描述对应的类别建议改变');categoryGuess=newGuess;category=newGuess;categoryConfirmed=false;}}
   record('guidance_skipped',{from:1,reason:'简化问卷'});toSummary();
@@ -476,11 +444,10 @@ $('finish-comparison').addEventListener('click',()=>{if(pairQueue.length)savePai
 $('choice-reason').addEventListener('change',()=>{persistReason();updateData();});
 $('other-choices').querySelectorAll('[data-choice]').forEach(b=>b.addEventListener('click',()=>savePairChoice(b.dataset.choice)));
 $('confirm-next').addEventListener('click',()=>{if(!$('confirm-card').checked){$('error-5').hidden=false;$('confirm-card').focus();return;}$('error-5').hidden=true;baseline=Object.freeze({...copy(makeDraft()),confirmedAt:NOW()});route=null;record('need_confirmed',{data:baseline});record('demo_route_assigned',{route,notFormalRandomization:true});renderRoute();setStep(6);});
-$('enter-catalog').addEventListener('click',()=>{if(!eligible(baseline)){screenOut();return;}const context={confirmedNeed:baseline,reportedHistory:copy(pastItems),reportedHistorySource:{method:historyMethod,screenshotCount:0,transcriptionStatus:'not_required'},feedbacks:copy(feedbacks),demonstrationRoute:route,notVerifiedSourceLabel:true};try{sessionStorage.setItem('rs_need_handoff_v1',JSON.stringify(context));}catch{}const scene=['baby','pets','moving','sports'].includes(selectedLife)?selectedLife:'baby';location.href=scene==='moving'?'moving.html?v=20261126-balanced1':'participate.html?v=20261126-open2&scene='+encodeURIComponent(scene);});
+$('enter-catalog').addEventListener('click',()=>{const context={confirmedNeed:baseline,reportedHistory:copy(pastItems),reportedHistorySource:{method:historyMethod,screenshotCount:0,transcriptionStatus:'not_required'},feedbacks:copy(feedbacks),demonstrationRoute:route,notVerifiedSourceLabel:true};try{sessionStorage.setItem('rs_need_handoff_v1',JSON.stringify(context));}catch{}location.href='moving.html?v=month1';});
 $('show-human').addEventListener('click',()=>{route='H';record('demo_route_preview',{route});renderRoute();});$('show-agent').addEventListener('click',()=>{route='A';record('demo_route_preview',{route});renderRoute();});
 $('add-feedback').addEventListener('click',()=>{const text=$('feedback').value.trim();if(!text){$('feedback-status').textContent='可以不补充；需要记录时先写下内容。';return;}const item={text,time:NOW()};feedbacks.push(item);record('later_feedback',item);const li=document.createElement('li');li.textContent=text;$('feedback-list').append(li);$('feedback').value='';$('feedback-status').textContent='已另行记录，未覆盖确认时的需求。';updateData();});
 $('view-toggle').addEventListener('click',()=>{researchView=!researchView;$('research-notes').hidden=!researchView;$('layout').classList.toggle('participant',!researchView);$('view-toggle').textContent=(researchView?'收起说明':'研究说明');$('view-toggle').setAttribute('aria-pressed',String(researchView));if(step===6)renderRoute();});
-$('life-none').addEventListener('click',()=>{record('no_current_need');if(window.SHOPPING_STUDY_CONFIG?.requirePurchaseIntent)screenOut();else setStep('none');});$('return-start').addEventListener('click',()=>setStep('life'));
 // 下载由用户点击触发；无服务器、埋点 SDK 或浏览器持久存储。
 $('download-record').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(dataSnapshot(),null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='shopping-need-demo-record.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 $('restart').addEventListener('click',()=>{
@@ -488,19 +455,39 @@ $('restart').addEventListener('click',()=>{
   ['timing','purchase-stage','without-study'].forEach(id=>$(id).selectedIndex=0);
   $('confirm-card').checked=false;$('error-1').hidden=true;$('error-5').hidden=true;$('feedback-list').replaceChildren();$('feedback-status').textContent='';
   document.querySelectorAll('.optional-input').forEach(d=>d.open=false);$('category-editor').hidden=true;$('edit-category').setAttribute('aria-expanded','false');
-  original=null;baseline=null;route=null;category='other';categoryGuess='other';categoryConfirmed=false;sceneIds=new Set();avoidAnswers={};pairQueue=[];pairIndex=0;pairSignature='';events=[];comparisons=[];feedbacks=[];selectedLife=null;selectedSub=null;pastItems=[];historyBaseline=null;historyStatus='not_answered';historyNextId=1;$('life-other').value='';resetHistoryEditor();renderLife();renderHistory();setStep('life');
+  original=null;baseline=null;route=null;category='other';categoryGuess='other';categoryConfirmed=false;sceneIds=new Set();avoidAnswers={};pairQueue=[];pairIndex=0;pairSignature='';events=[];comparisons=[];feedbacks=[];selectedLife=null;pastItems=[];historyBaseline=null;historyStatus='not_answered';historyNextId=1;resetHistoryEditor();renderLife();renderHistory();setStep('life');
 });
 ['scene-other','constraint-other','generic-tradeoff','final-note'].forEach(id=>$(id).addEventListener('change',()=>{record('free_text_change',{field:id,value:$(id).value.trim()});updateData();}));
 
 $('change-life').addEventListener('click',()=>{if(step==='history'&&historyMethod==='manual'&&historyDirty()&&!saveHistory())return;renderLife();setStep('life');});
-$('start-moving').addEventListener('click',()=>{selectedLife='moving';selectedSub='模拟搬家，准备布置新家';record('life_scene_selected',{id:'moving',source:'moving_entry'});record('life_context_confirmed',lifeContext());renderLife();renderHistory();setStep('history');});
-$('life-next').addEventListener('click',()=>{if(!lifeContextComplete()){$('life-error').hidden=false;return;}$('life-error').hidden=true;record('life_context_confirmed',lifeContext());renderHistory();setStep('history');});
+$('life-next').onclick=()=>{
+ if(!lifeScenes[selectedLife]){$('life-error').hidden=false;return;}
+ record('life_context_confirmed',lifeContext());renderHistory();setStep('history');
+};
+$('return-visit').onclick=()=>$('identity-connect').click();
+$('resume-plan').onclick=()=>location.href='moving.html?resume=1';
+async function showSavedPlan(){
+ const owner=window.rsIdentity.get()?.participant_id;
+ $('resume-plan').hidden=true;$('saved-plan-note').hidden=true;$('life-next').disabled=false;
+ if(!owner)return;
+ try{
+  const a=await window.rsIdentity.request('/api/participant/study');
+  if(window.rsIdentity.get()?.participant_id!==owner)return;
+  $('resume-plan').textContent=a.completed?'查看上次完成记录':'继续上次的购物';
+  $('resume-plan').hidden=false;
+  if(!a.completed){
+   const label=a.protocol==='shopping-sequential-v1'?lifeScenes[a.context?.confirmedNeed?.lifeContext?.id]?.label:'早期两轮购物';
+   $('saved-plan-note').textContent='这个账号还有未完成的'+(label||'购物')+'体验。点“继续上次的购物”接着做，完成后可以选择新场景。';
+   $('saved-plan-note').hidden=false;$('life-next').disabled=true;
+  }
+ }catch(e){if(e.status!==404&&window.rsIdentity.get()?.participant_id===owner){$('resume-plan').textContent='查看上次进度';$('resume-plan').hidden=false;}}
+}
+window.addEventListener('rs-identity-changed',showSavedPlan);showSavedPlan();
 $('history-form').addEventListener('submit',e=>{e.preventDefault();saveHistory();});
 $('history-cancel').addEventListener('click',()=>{resetHistoryEditor();});
 $('history-next').addEventListener('click',()=>leaveHistory());
 $('history-back').addEventListener('click',()=>{if(historyMethod==='manual'&&historyDirty()&&!saveHistory())return;renderLife();setStep('life');});
 $('back-history').addEventListener('click',()=>{renderHistory();setStep('history');});
-$('life-other').addEventListener('change',()=>{record('life_context_text',{text:$('life-other').value.trim()});});
 renderLife();setStep('life');
 </script>
 </body>

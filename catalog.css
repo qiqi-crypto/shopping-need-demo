@@ -29,8 +29,10 @@ dialog{border:0;border-radius:8px;padding:0;width:min(1100px,95vw);max-height:92
 /* An empty cart remains available without blocking the storefront. */
 #cart-dialog[open]:not(:modal){position:fixed;inset:auto 16px 76px auto;width:min(360px,calc(100vw - 32px));max-height:45vh;overflow:auto;margin:0;z-index:100;box-shadow:0 12px 36px #0003}
 
-.price-range {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem;border:0;padding:0;margin:1rem 0}
-.price-range legend {font-weight:600;margin-bottom:.5rem}
-.price-range label {display:grid;gap:.25rem;font-size:.85rem}
-.price-range input {box-sizing:border-box;width:100%;padding:.4rem;border:1px solid #ccc;border-radius:4px;font:inherit}
-.price-range button {grid-column:1/-1;justify-self:start}
+#price-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:white;border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:8px}
+#price-filter strong{font-size:15px}.price-presets,.price-inputs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.price-presets button,.apply-price{padding:6px 9px;background:white;border:1px solid #d4cdc8;border-radius:5px;cursor:pointer;font:inherit;font-size:13px}
+.price-presets button[aria-pressed=true]{background:#fff1e8;border-color:#ca521d;color:#853309}
+.price-inputs{font-size:13px;color:#665d58}.price-inputs label{display:flex;align-items:center;gap:3px;border:1px solid #c8bfba;border-radius:5px;padding:5px 7px}
+.price-inputs input{width:65px;border:0;font:inherit;min-width:0;background:white}.apply-price{background:#a33a12;border-color:#a33a12;color:white}
+@media(max-width:560px){#price-filter{gap:8px;padding:10px}.price-presets button{padding:6px}.price-inputs{width:100%}}

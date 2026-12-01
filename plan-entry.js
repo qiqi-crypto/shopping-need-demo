@@ -35,6 +35,32 @@
   sessionStorage.setItem('rs_study_entry',JSON.stringify(a));
   location.replace((a.arm==='agent_browser'?'agent.html':'catalog.html')+'?scene='+encodeURIComponent(a.context?.confirmedNeed?.lifeContext?.id||'baby'));
  }
+ function localTime(iso){return new Date(iso).toLocaleString('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+ function showVisit(a){
+  const v=a.visit,card=$('visit-card');
+  if(!card)return;
+  card.hidden=!v||!a.task_count||v.phase==='finished';
+  if(card.hidden)return;
+  const waiting=v.phase==='waiting',due=v.phase==='due';
+  $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 件';
+  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回访。逾期也可以继续。':
+    due?'这次可以再完成 1–3 件，沿用上次的预算和购物记录。':'你可以今天结束，也可以继续挑选。每次最多完成 3 件。';
+  $('end-visit').hidden=v.phase!=='open';
+  if(waiting)$('task-form').hidden=true;
+ }
+ if($('show-settings'))$('show-settings').onclick=()=>$('identity-connect').click();
+ if($('end-visit'))$('end-visit').onclick=async()=>{
+  $('end-visit').disabled=true;
+  try{render(await identity.request('/api/participant/sequential/end-visit',{study_id:state.assigned_at,first_round:state.visit.first_round,last_round:state.task_count}));}
+  catch(e){error(e);}finally{$('end-visit').disabled=false;}
+ };
+ if($('signup-opt-in'))$('return-username').addEventListener('input',()=>{
+  const email=$('return-username').value.includes('@');
+  $('signup-reminders').hidden=!email;
+  if(!email)$('signup-opt-in').checked=false;
+ });
+ window.addEventListener('pageshow',e=>{if(e.persisted&&!submitting)restore();});
+ window.addEventListener('focus',()=>{if(state?.visit?.phase==='waiting'&&!submitting)restore();});
  function render(a){
   $('draft-total-budget')?.labels[0]?.remove();$('draft-total-budget')?.remove();
   status.textContent='';state=a;showScene(a.context);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
@@ -61,6 +87,7 @@
   }else if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
   else if(a.task_count>=5)$('finish-hint').textContent='你可以结束体验，也可以继续添加需求，最多 8 个。';
   else $('finish-hint').textContent='还需完成 '+(5-a.task_count)+' 个需求，之后可以结束体验；最多可完成 8 个。';
+  showVisit(a);
   if(!a.task_count&&a.context?.confirmedNeed?.currentWords){$('need').value=a.context.confirmedNeed.currentWords.want||'';$('item-budget').value=a.context.confirmedNeed.currentWords.budget||'';}
  }
  function renderFirst(){
@@ -74,11 +101,11 @@
   $('budget-summary').hidden=true;$('history-box').hidden=true;$('finish-box').hidden=true;
   $('task-title').textContent=window.studyScenes[scene.id].firstNeed;
   // Drafts from the previous entry page have shopping history but no chosen budget.
-  if(!draft?.totalBudget&&!$('draft-total-budget')){
+  if(!(draft?.totalBudget>=2000)&&!$('draft-total-budget')){
    const label=document.createElement('label');
-   label.htmlFor='draft-total-budget';label.textContent='这 8 个需求合计的模拟总预算（元）';
+   label.htmlFor='draft-total-budget';label.textContent='这 8 个需求合计的模拟总预算（至少 2,000 元）';
    const input=document.createElement('input');
-   Object.assign(input,{id:'draft-total-budget',type:'number',inputMode:'decimal',min:'0.01',max:'10000000',step:'0.01',required:true});
+   Object.assign(input,{id:'draft-total-budget',type:'number',inputMode:'decimal',min:'2000',max:'10000000',step:'0.01',required:true});
    $('task-title').after(label,input);
   }
   const previous=draft?draft.answers:initial.confirmedNeed.currentWords;
@@ -106,7 +133,7 @@
  $('retry').onclick=restore;
  function firstContext(want,budget){
   if(!draft){
-   const confirmedNeed={...initial.confirmedNeed,lifeContext:{...initial.confirmedNeed.lifeContext,design:'month-scenes-v2'},
+   const confirmedNeed={...initial.confirmedNeed,lifeContext:{...initial.confirmedNeed.lifeContext,design:'month-scenes-v3'},
     currentWords:{...initial.confirmedNeed.currentWords,want,budget}};
    return {...initial,confirmedNeed,totalBudgetSource:'participant'};
   }
@@ -114,7 +141,7 @@
   const source={method:history.method,screenshotCount:0,transcriptionStatus:'not_required'};
   const words={want,budget,reason:'',timing:null,stage:null,withoutStudy:null};
   return {entryId:draft.id,totalBudgetSource:'participant',reportedHistory:history.items,reportedHistorySource:source,feedbacks:[],notVerifiedSourceLabel:true,
-   confirmedNeed:{lifeContext:{...history.context,design:'month-scenes-v2'},reportedHistory:history.items,reportedHistorySource:source,historyStatus:'provided',
+   confirmedNeed:{lifeContext:{...history.context,design:'month-scenes-v3'},reportedHistory:history.items,reportedHistorySource:source,historyStatus:'provided',
     historyBeforeCurrentNeed:history,initialBeforeAttributeGuidance:{...words,capturedAt:draft.confirmedAt},currentWords:words,
     confirmedAt:draft.confirmedAt,finalNote:''}};
  }
@@ -126,7 +153,7 @@
    sessionStorage.setItem(draftKey,JSON.stringify(draft));
   }
   if(!identity.get().username){
-   const account=await identity.request('/api/participant/username',{username});
+   const account=await identity.request('/api/participant/username',{username,reminder_opt_in:!!$('signup-opt-in')?.checked});
    identity.remember({...identity.get(),username:account.username});
   }
   await window.rsLinkVisit?.();
@@ -145,8 +172,8 @@
   if(!need){status.textContent='请先填写这次想买什么。';return;}
   if(!mode){status.textContent='请选择自己搜索或让购物助手帮忙。';return;}
   const totalBudget=$('draft-total-budget')?.valueAsNumber??draft?.totalBudget;
-  if(!state&&(!Number.isFinite(totalBudget)||totalBudget<=0||totalBudget>10000000)){
-   status.textContent='请填写有效的模拟总预算。';return;
+  if(!state&&(!Number.isFinite(totalBudget)||totalBudget<2000||totalBudget>10000000)){
+   status.textContent='请输入至少 2,000 元的整项计划总预算。';return;
   }
   submitting=true;
   const form=e.currentTarget;

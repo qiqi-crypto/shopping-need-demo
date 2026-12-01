@@ -12,11 +12,27 @@
  if(agentBrowser)return;
  const box=document.createElement('section');box.className='participant-bar';box.innerHTML=`<div><strong id="identity-label">浏览记录尚未连接服务器</strong> <span id="sync-label">连接后，自己逛和 Agent 代逛会归到同一个人。</span></div><div><button id="identity-connect" type="button">连接我的记录</button><a href="history.html">我的购物历史</a></div>`;
  document.body.insertBefore(box,document.body.firstChild);
- const modal=document.createElement('dialog');modal.className='participant-dialog';modal.innerHTML=`<form method="dialog"><button class="close-account" aria-label="关闭记录设置">×</button></form><h2>同一个人，多次逛</h2><p>搜索、查看和选择会保存到你的参与记录。</p><button id="account-new" type="button">创建我的记录</button><hr><label>回访用户名<input id="return-login-name" autocomplete="username" maxlength="40"></label><label>任意一次完成码<input id="return-login-code" autocomplete="off" maxlength="80"></label><button id="return-login" type="button">回访登录</button><hr><label>已有记录：个人记录码<input id="account-recovery" type="password" autocomplete="off" placeholder="粘贴以前保存的个人记录码"></label><button id="account-restore" type="button">恢复我的记录</button><button id="account-copy" type="button">复制我的个人记录码</button><p>换浏览器或设备时，用个人记录码继续。请勿分享；它可以读取你的记录。</p><button id="account-switch" type="button">切换参与者（保留历史）</button><p id="account-error" role="status"></p>`;document.body.append(modal);
+ const modal=document.createElement('dialog');modal.className='participant-dialog';modal.innerHTML=`<form method="dialog"><button class="close-account" aria-label="关闭记录设置">×</button></form><h2>同一个人，多次逛</h2><p>搜索、查看和选择会保存到你的参与记录。</p><section id="return-settings" hidden><label>你的回访码<input id="personal-return-code" readonly></label><button id="copy-return-code" type="button">复制回访码</button><label id="mail-setting" hidden><input id="mail-opt-in" type="checkbox" style="width:auto"> 接收本研究的回访邮件</label><p id="mail-status" role="status"></p></section><button id="account-new" type="button">创建我的记录</button><hr><label>邮箱或原用户名<input id="return-login-name" autocomplete="username" maxlength="254"></label><label>回访码或完成码<input id="return-login-code" autocomplete="off" maxlength="80"></label><button id="return-login" type="button">回访登录</button><hr><label>已有记录：个人记录码<input id="account-recovery" type="password" autocomplete="off" placeholder="粘贴以前保存的个人记录码"></label><button id="account-restore" type="button">恢复我的记录</button><button id="account-copy" type="button">复制我的个人记录码</button><p>换浏览器或设备时，用个人记录码继续。请勿分享；它可以读取你的记录。</p><button id="account-switch" type="button">切换参与者（保留历史）</button><p id="account-error" role="status"></p>`;document.body.append(modal);
  const q=id=>document.getElementById(id);
  function update(){q('identity-label').textContent=identity?'我的记录 · '+identity.participant_id.slice(-8):'浏览记录尚未连接服务器';q('identity-connect').textContent=identity?'记录设置':'连接我的记录';q('account-new').disabled=!!identity;}
  window.rsSyncStatus=text=>{q('sync-label').textContent=text;};
- q('identity-connect').onclick=()=>{modal.showModal();};
+ q('identity-connect').onclick=async()=>{
+  const owner=identity?.participant_id;
+  q('return-settings').hidden=true;q('personal-return-code').value='';q('mail-status').textContent='';
+  modal.showModal();if(!owner)return;
+  try{
+   const d=await request('/api/participant/return-settings');
+   if(identity?.participant_id!==owner||!d.return_code)return;
+   q('personal-return-code').value=d.return_code;q('return-settings').hidden=false;
+   q('mail-setting').hidden=!d.username.includes('@');q('mail-opt-in').checked=d.reminder_opt_in;
+  }catch(e){q('account-error').textContent=e.message;}
+ };
+ q('copy-return-code').onclick=async()=>{try{await navigator.clipboard.writeText(q('personal-return-code').value);q('mail-status').textContent='已复制回访码，请私下保存。';}catch{q('personal-return-code').select();}};
+ q('mail-opt-in').onchange=async()=>{
+  const input=q('mail-opt-in'),desired=input.checked;input.disabled=true;
+  try{const d=await request('/api/participant/return-settings',{reminder_opt_in:desired});input.checked=d.reminder_opt_in;q('mail-status').textContent=desired?'已同意接收回访邮件。':'已取消回访邮件。';}
+  catch(e){input.checked=!desired;q('mail-status').textContent=e.message;}finally{input.disabled=false;}
+ };
  q('account-new').onclick=async()=>{try{await ensure();modal.close();}catch(e){q('account-error').textContent=e.message;}};
  q('return-login').onclick=async()=>{try{
   const data=await request('/api/participant/recover',{username:q('return-login-name').value.trim(),code:q('return-login-code').value.trim()});

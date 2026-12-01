@@ -63,7 +63,11 @@ let humanLoader=null,humanManifest=null;
 }
 let searchScope='scene';
 let priceBounds={};
-function clearPrices(){priceBounds={};$('price-filter')?.reset();}
+function markPricePreset(){
+ const applied=[priceBounds.min_price??'',priceBounds.max_price??''].join(',');
+ document.querySelectorAll('[data-price]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.price===applied)));
+}
+function clearPrices(){priceBounds={};$('price-filter')?.reset();markPricePreset();}
 let group = '', query = '', sort = 'default', page = 1, shown = [], visible = new Set(), compared = new Set();
 let detailOpenedAt = null;
 let renderedState=null,renderSerial=0,searchAbort=null,detailSerial=0;
@@ -178,6 +182,12 @@ function finish(status){++renderSerial;++detailSerial;searchAbort?.abort();stopP
 function showOutcome(status){document.querySelectorAll('dialog[open]').forEach(d=>d.close());observer?.disconnect();document.querySelector('.bottom-bar').hidden=true;$('outcome').hidden=false;$('outcome').innerHTML='<strong>'+ (status==='selected'?'已记录你的选择':'已记录：这次先不选')+'</strong><p>'+ (status==='selected'?esc(itemMap.get(session.final_selection.item_id).title):'这轮没有选中商品。')+'</p><div id="round-next"></div>';window.showRoundNext?.($('round-next'),{client_id:session.session_id});$('outcome').scrollIntoView({behavior:'smooth'});}
 $('new-session').onclick=()=>{if(agentBrowserMode)return;if(session.status==='open'){event('session_ended',{status:'abandoned'});session.status='abandoned';session.ended_at=new Date().toISOString();save();}compared.clear();cart.clear();clearPrices();group='';query='';$('query').value='';page=1;startSession();$('outcome').hidden=true;render();toast('新会话已开始，用户身份保持不变，连接后会自动存到服务器。');};
 $('search-form').onsubmit=e=>{e.preventDefault();if(!activeSession())return;query=$('query').value.trim();page=1;event('search',{query,scene,group,...priceBounds});renderProducts();};
+document.querySelectorAll('[data-price]').forEach(b=>b.onclick=()=>{
+ if(!activeSession())return;
+ const [low,high]=b.dataset.price.split(',');
+ $('min-price').value=low;$('max-price').value=high;
+ $('price-filter').requestSubmit();
+});
 if($('price-filter')) $('price-filter').onsubmit=e=>{
  e.preventDefault();if(!activeSession())return;
  const low=$('min-price').valueAsNumber, high=$('max-price').valueAsNumber;
@@ -186,7 +196,7 @@ if($('price-filter')) $('price-filter').onsubmit=e=>{
  if(Number.isFinite(low))priceBounds.min_price=low;
  if(Number.isFinite(high))priceBounds.max_price=high;
  query=$('query').value.trim();page=1;
- event('search',{trigger:'price_filter',scene,group,query,...priceBounds});renderProducts();
+ markPricePreset();event('search',{trigger:'price_filter',scene,group,query,...priceBounds});renderProducts();
 };
 $('sort').onchange=()=>{if(!activeSession())return;sort=$('sort').value;page=1;event('sort_change',{sort,sort_version:window.catalogSorting.version});renderProducts();};
 $('clear-filters').onclick=()=>{if(!activeSession())return;clearPrices();group='';query='';page=1;sort='default';$('query').value='';$('sort').value=sort;event('filters_cleared');render();};

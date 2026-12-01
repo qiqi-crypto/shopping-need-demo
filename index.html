@@ -30,6 +30,7 @@
 header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180px)/2));border-bottom:2px solid var(--green)}.brand strong{font-size:23px;color:var(--green)}.brand .mark{border-radius:7px}.panel{box-shadow:none}.scene-card,.life-card,.history-editor,.past-card,.secondary,.primary{border-radius:6px}.scene-card[aria-pressed=true],.life-card[aria-pressed=true],.pair-card.selected{background:#fff4eb;border-color:var(--green)}.history-editor{background:#fafafa}.task-context,.notice,.research .note{background:#fff5ed;color:#835333}.progress{background:#fafafa}.top-action{border-radius:5px;border-color:#ddd}.intro{padding-top:16px}.intro h1{font-size:28px}.brand small{font-size:11px}.task-context{border-radius:5px}.primary:hover{background:#cf470b}.scene-card:hover,.life-card:hover{border-color:#f3a078;background:#fff8f2}
 @media(max-width:540px){header{padding:16px}.brand strong{font-size:20px}.intro h1{font-size:25px}}
 .life-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.life-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:20px}.life-card[aria-pressed=true]{padding:19px}.life-card strong{font-size:21px}.life-card .situation{font-size:15px;font-weight:400;line-height:1.65;color:#5b524d}.life-card .scene-examples{font-size:13px;color:#74665f}.return-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}@media(max-width:620px){.life-grid{grid-template-columns:1fr}}
+  .study-steps{margin:8px 0 24px;padding-left:1.5em}.study-steps li{padding-left:4px;margin:7px 0}.study-steps li::marker{color:#a74311;font-weight:700}.plan-amount{max-width:330px}
   .choice-grid>button[aria-pressed=true]{background:var(--soft);border:2px solid var(--green);font-weight:700}
 </style>
 
@@ -40,16 +41,27 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 
 </header>
 <main class="wrap">
-  <div class="intro"><h1>你的连续购物计划</h1><p>选择一个场景，从这个月的第一件需求开始。</p></div>
+  <div class="intro"><h1>你的连续购物计划</h1><p>请设想接下来一个月的生活，按你平时的习惯挑选商品。这是模拟购物，全程无需付款。</p></div>
   <div class="layout participant" id="layout">
     <div class="panel">
       <ol class="progress" aria-label="填写进度"><li><span>1</span>生活场景</li><li><span>2</span>买过什么</li><li><span>3</span>开始挑选</li></ol>
       <div class="body">
         <section id="step-life" aria-labelledby="title-life">
-          <div class="step-label">01 / 选择场景</div><h2 id="title-life" tabindex="-1">从一个购物场景开始</h2><p class="lead">本次模拟预算为 5,000 元。你将逐个提出 8 个不同的商品需求，买什么、先买哪件都由你决定。每件开始时选择自己搜索或委托购物助手，两种方式各至少用 3 次。</p>
+          <div class="step-label">01 / 场景与预算</div><h2 id="title-life" tabindex="-1">这次体验要做什么？</h2>
+          <ol class="study-steps">
+            <li>从下面选一个生活场景，自己决定这个月愿意为它花多少钱。</li>
+            <li>填写最近实际买过的至少 5 件商品。每件填名称或链接即可。</li>
+            <li>在预算内逐个提出 8 个不同的商品需求。每件开始时选自己搜索或让助手找，两种方式各至少用 3 次。</li>
+            <li>看完商品后由你决定选哪件，也可以选“没有合适的，这次不选”。完成当前需求再开始下一件，最后保存完成码，方便回访。</li>
+          </ol>
+          <h3>选择一个生活场景</h3>
           <div class="life-grid" id="life-grid" aria-label="选择本次购物场景"></div>
+          <div class="field"><label for="plan-budget">这个月，你打算为这个场景一共花多少元？</label>
+            <input id="plan-budget" class="plan-amount" type="number" inputmode="decimal" min="0.01" max="10000000" step="0.01" required aria-describedby="plan-budget-hint">
+            <p class="hint" id="plan-budget-hint">按自己的情况填写人民币金额。这是 8 个需求合计的模拟预算。</p>
+          </div>
           <p id="life-error" class="error" role="alert" hidden>请先选择本次购物的场景。</p>
-          <div class="return-actions"><button class="primary" id="life-next">使用所选场景，继续 →</button><button class="secondary" id="return-visit" type="button">回访登录</button><button class="secondary" id="resume-plan" type="button" hidden>继续上次的购物</button></div>
+          <div class="return-actions"><button class="primary" id="life-next">下一步：填写购买记录 →</button><button class="secondary" id="return-visit" type="button">回访登录</button><button class="secondary" id="resume-plan" type="button" hidden>继续上次的购物</button></div>
           <p id="saved-plan-note" class="hint" hidden></p>
         </section>
         <section id="step-history" aria-labelledby="title-history" hidden>
@@ -82,7 +94,7 @@ const lifeScenes=window.studyScenes;
 let selectedLife=null,pastItems=[],historyEditId=null,historyNextId=1;
 function lifeContext(){
  const scene=lifeScenes[selectedLife];
- return {id:selectedLife,label:scene?.label||'',detail:scene?.situation||null,other:'',reason:scene?.situation||'',design: 'month-scenes-v1'};
+ return {id:selectedLife,label:scene?.label||'',detail:scene?.situation||null,other:'',reason:scene?.situation||'',design:'month-scenes-v2'};
 }
 function renderLife(){
  $('life-grid').replaceChildren(...Object.entries(lifeScenes).map(([id,scene])=>{
@@ -129,9 +141,9 @@ async function leaveHistory(){
  $('history-next').disabled=true;
  try{
   const history={context:lifeContext(),method:'manual',items:pastItems,screenshotCount:0,status:'provided',capturedAt:NOW(),transcriptionStatus:'not_required'};
-  const draft={id:crypto.randomUUID(),owner:window.rsIdentity.get()?.participant_id||null,history};
+  const draft={id:crypto.randomUUID(),owner:window.rsIdentity.get()?.participant_id||null,history,totalBudget:$('plan-budget').valueAsNumber};
   sessionStorage.setItem('rs_plan_draft_v1',JSON.stringify(draft));
-  location.href='moving.html?entry='+encodeURIComponent(draft.id);
+  location.href='moving.html?v=budget2&entry='+encodeURIComponent(draft.id);
  }catch(e){$('order-image-error').textContent=e.message;$('order-image-error').hidden=false;}finally{$('history-next').disabled=false;}
 }
 
@@ -148,6 +160,7 @@ function setStep(step){
 }
 $('life-next').onclick=()=>{
  if(!lifeScenes[selectedLife]){$('life-error').hidden=false;return;}
+ if(!$('plan-budget').reportValidity())return;
  renderHistory();setStep('history');
 };
 $('return-visit').onclick=()=>$('identity-connect').click();

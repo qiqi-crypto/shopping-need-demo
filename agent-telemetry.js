@@ -18,23 +18,50 @@
  document.addEventListener('pointermove',e=>{if(!e.isTrusted)return;motion.push({x:Math.round(e.clientX),y:Math.round(e.clientY),at:new Date().toISOString()});if(motion.length>=16)flushMotion();clearTimeout(motionTimer);motionTimer=setTimeout(flushMotion,180);},{capture:true,passive:true});
  document.addEventListener('click',e=>{if(!e.isTrusted)return;flushMotion();window.rsRecordBrowserInteraction?.('pointer_click',{x:Math.round(e.clientX),y:Math.round(e.clientY),button:e.button});},{capture:true,passive:true});
  window.addEventListener('pagehide',flushMotion);
- const prefix='rs_event_outbox_v2:';let busy=false;
- function queued(){const q=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{q.push(JSON.parse(localStorage.getItem(k)));}catch{}}}return q.sort((a,b)=>a.record.at.localeCompare(b.record.at)||a.record.event_id-b.record.event_id);}
- function owner(){return run?'run:'+run:window.rsIdentity?.get()?.participant_id;}
- window.rsSendPlatformEvent=(record,sessionId)=>{const id=owner();if(!id)return;try{localStorage.setItem(prefix+record.event_uuid,JSON.stringify({record,sessionId,owner:id}));}catch{window.rsSyncStatus?.('缓存已满，请导出本机记录并保持页面打开。');}if(['cart_add','cart_remove'].includes(record.type))queueMicrotask(flush);};
- async function flush(){
-  if(busy)return;const queue=queued(),id=owner(),first=queue.find(x=>x.owner===id);if(!first)return;
-  const batch=queue.filter(x=>x.owner===id&&x.sessionId===first.sessionId).sort((a,b)=>a.record.event_id-b.record.event_id).slice(0,50);busy=true;
-  try{
-   const agent=!!run,credential=agent?token:window.rsIdentity?.get()?.token;
-   const base=agent?'':(window.SHOPPING_AGENT_API||location.origin);
-   const r=await fetch(base+(agent?'/api/platform/'+encodeURIComponent(run):'/api/participant/events'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+credential},signal:typeof AbortSignal!=='undefined'?AbortSignal.timeout(8000):undefined,keepalive:JSON.stringify(batch).length<12000,body:JSON.stringify({session_id:first.sessionId,events:batch.map(x=>x.record)})});
-   const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'HTTP '+r.status);
-   const ack=new Set(d.acknowledged);for(const x of batch)if(ack.has(x.record.event_uuid))localStorage.removeItem(prefix+x.record.event_uuid);
-   window.rsSyncStatus?.(queued().some(x=>x.owner===id)?'正在保存浏览记录…':'已保存到服务器 · '+new Date().toLocaleTimeString());
-  }catch(e){window.rsSyncStatus?.('待同步 '+queue.filter(x=>x.owner===id).length+' 条 · '+e.message);}
-  finally{busy=false;}
+ // Previously published catalog.html has no journal script. Persist early events
+ // using the original keys before downloading the shared outbox.
+ const prefix='rs_event_outbox_v2:',earlyRows=new Map();
+ const journalUrl=new URL('event-journal.js?v=telemetry2',document.currentScript?.src||document.baseURI);
+ let loading=null;
+ function ready(){
+  if(window.rsTelemetryOutbox)return Promise.resolve(window.rsTelemetryOutbox);
+  if(!loading)loading=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src=journalUrl.href;
+   script.onload=()=>window.rsTelemetryOutbox?resolve(window.rsTelemetryOutbox):reject(Error('等待加载记录组件。'));
+   script.onerror=()=>reject(Error('记录已暂存，请保持联网。'));
+   document.head.append(script);
+  }).finally(()=>{loading=null;});
+  return loading;
  }
- window.rsDrainPlatformEvents=async()=>{const deadline=Date.now()+12000;while(queued().some(x=>x.owner===owner())&&Date.now()<deadline){if(!busy)await flush();await new Promise(resolve=>setTimeout(resolve,100));}return {pending:queued().filter(x=>x.owner===owner()).length};};
- setInterval(flush,1200);window.addEventListener('online',flush);window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});window.rsFlushPlatformEvents=flush;
+ function owner(){return run?'run:'+run:window.rsIdentity?.get()?.participant_id;}
+ async function flush(){
+  const id=owner();if(!id)return;
+  const outbox=await ready();
+  for(const [key,row] of earlyRows){outbox.save(key,row);earlyRows.delete(key);}
+  const identity=window.rsIdentity?.get(),base=window.SHOPPING_AGENT_API||location.origin;
+  if(id!==owner())return;
+  const endpoint=run?'/api/platform/'+encodeURIComponent(run):base+'/api/participant/events';
+  return outbox.flushPlatform(id,(sid,events)=>outbox.post(endpoint,run?token:identity.token,sid,events));
+ }
+ function background(){flush().catch(e=>window.rsSyncStatus?.(e.message));}
+ window.rsSendPlatformEvent=(record,sessionId)=>{
+  const id=owner();if(!id)throw Error('请先连接参与记录，再开始购物。');
+  const key=prefix+record.event_uuid,row={record,sessionId,owner:id};
+  if(window.rsTelemetryOutbox)window.rsTelemetryOutbox.save(key,row);
+  else{
+   try{localStorage.setItem(key,JSON.stringify(row));}
+   catch{earlyRows.set(key,row);window.rsSyncStatus?.('记录组件正在恢复，请保持页面联网。');}
+  }
+  if(['cart_add','cart_remove','page_exit','session_ended','session_started'].includes(record.type))queueMicrotask(background);
+ };
+ window.rsDrainPlatformEvents=async()=>{
+  await flush();
+  const pending=(await (await ready()).rows(prefix)).filter(row=>row.owner===owner()).length;
+  return {pending};
+ };
+ window.addEventListener('beforeunload',e=>{if(earlyRows.size){e.preventDefault();e.returnValue='';}});
+ setInterval(background,1200);window.addEventListener('online',background);
+ window.addEventListener('pagehide',background);document.addEventListener('visibilitychange',()=>{if(document.hidden)background();});
+ window.rsFlushPlatformEvents=background;
+ if(!window.rsTelemetryOutbox)ready().then(background).catch(()=>{});
 })();

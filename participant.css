@@ -2,3 +2,24 @@
 .participant-bar{padding:9px 5%;background:#eef5f4;color:#20423f;font:13px/1.5 system-ui;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.participant-bar strong{margin-right:12px}.participant-bar a{color:inherit;margin-left:15px}.participant-bar button,.participant-dialog button{font:inherit;padding:7px 12px;border:1px solid #b7ceca;border-radius:6px;background:white;color:#20423f;cursor:pointer}.participant-dialog{width:min(480px,90vw);padding:25px;border:1px solid #ccc;border-radius:12px;font:15px/1.65 system-ui}.participant-dialog::backdrop{background:#0006}.participant-dialog label{display:block;margin:14px 0}.participant-dialog input{box-sizing:border-box;display:block;width:100%;padding:10px;border:1px solid #bbb;border-radius:6px;margin-top:5px}.participant-dialog .close-account{float:right}.participant-dialog p{color:#59656a}.participant-dialog hr{margin:22px 0;border:0;border-top:1px solid #ddd}#account-error{color:#a54418}.history-main{max-width:980px;margin:35px auto;padding:0 20px;font:16px/1.7 system-ui}.history-card{padding:18px;margin:16px 0;background:#fff;border:1px solid #ddd;border-radius:12px}.history-card h2{font-size:18px;margin:0 0 5px}
 
 .study-loading body{visibility:hidden}.participant-bar{display:none!important}
+
+.history-page{margin:0;background:#f8faf9;color:#20352e}
+.history-main{max-width:830px}
+.history-main a{color:#28634f}
+.history-header,.history-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.history-header{margin-top:18px;justify-content:space-between}
+.history-header h1{margin:0;font-size:clamp(25px,4vw,34px)}
+.history-main button{font:inherit;font-size:.9rem;color:#264c3d;border:1px solid #bdcbc3;border-radius:7px;padding:5px 12px;background:white;cursor:pointer}
+.history-main button:disabled{cursor:default;opacity:.65}
+.history-visit{margin:24px 0 8px;font-size:18px}
+.history-card{margin:10px 0;padding:18px 20px;overflow-wrap:anywhere}
+.history-card h3{font-size:18px;line-height:1.45;margin:3px 0}
+.history-meta,.history-main time,.history-price{color:#58675f;font-size:.88rem}
+.history-choice{margin:12px 0;color:#204b39;font-weight:600}
+.history-card details{margin:8px 0;border-top:1px solid #e1e7e3;padding-top:8px}
+.history-card summary{color:#28634f;cursor:pointer}
+.history-actions{list-style:none;margin:0;padding:0}
+.history-actions li{border-bottom:1px solid #edf0ee;padding:8px 0}
+.history-actions li:last-child{border-bottom:0}
+.history-actions small{display:block;color:#54645a}
+.history-main [role=status]:empty{display:none}

@@ -7,23 +7,53 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
  const idle=new Set(['waiting_for_user','waiting_for_feedback','paused','closed','error']);
  function ensureJournal(){
   if(journal||!getRun())return;
-  journal=window.rsCreateJournal({owner:'review:'+getRun().id,sessionPrefix:'cart-review-',metadata:{interface_version:'participant-observer-v2'},
-   transport:async(sessionId,events)=>(await api('/api/sessions/'+getRun().id+'/review-events',{method:'POST',keepalive:JSON.stringify(events).length<12000,body:JSON.stringify({session_id:sessionId,events})})).json()});
+  const runId=getRun().id;window.rsActiveReviewRun=runId;
+  journal=window.rsCreateJournal({owner:'review:'+runId,routing:{participant_id:window.rsIdentity?.get()?.participant_id,run_id:runId},sessionPrefix:'cart-review-',metadata:{interface_version:'participant-observer-v2'},
+   transport:async(sessionId,events)=>(await api('/api/sessions/'+runId+'/review-events',{method:'POST',keepalive:JSON.stringify(events).length<12000,body:JSON.stringify({session_id:sessionId,events})})).json()});
   stopPresence=window.rsStartPresence?.(record,()=>!!getRun()&&!getState()?.choice,()=>({surface:dialog.open?'product_detail':'assistant_observer',item_id:active?.rendered?active.id:null}));
  }
  function record(type,data={}){ensureJournal();return journal?.record(type,data);}
- async function flush(){if(journal)await journal.flush();}
+ async function flush(){motion();if(scrollTimer)logScroll();if(journal)await journal.flush();}
  function observeState(state){
   if(state.choice){stopPresence?.();return;}ensureJournal();
   const cart=state.cart||[],signature=JSON.stringify(cart);
   if(signature!==lastObservedCart){lastObservedCart=signature;record('results_rendered',{surface:'assistant_cart',available_item_ids:cart.map(p=>p.id),viewport_item_ids:[],positions:cart.map((p,i)=>({item_id:p.id,result_position:i+1})),item_snapshots:cart.map(p=>({item_id:p.id,title:p.title,displayed_price:p.price,displayed_currency:'CNY'}))});}
  }
+ // A candidate rendered below the fold (or behind a modal) is not a viewed item.
+ const exposureObservers=new Map();
+ function observeCandidates(root,surface){
+  exposureObservers.get(root)?.disconnect();exposureObservers.delete(root);
+  if(!getRun()||getState()?.choice||document.hidden||dialog.open||$('agent-choice').open)return;
+  const cartDialog=$('agent-cart');
+  if(cartDialog.open!==cartDialog.contains(root))return;
+  const visible=new Set();
+  const observer=new IntersectionObserver(entries=>{
+   if(exposureObservers.get(root)!==observer||document.hidden||dialog.open||$('agent-choice').open||cartDialog.open!==cartDialog.contains(root)||getState()?.choice)return;
+   const added=[];
+   for(const entry of entries){
+    const id=entry.target.dataset.reviewItem;
+    if(entry.isIntersecting&&entry.intersectionRatio>=0.5){if(!visible.has(id))added.push(id);visible.add(id);}
+    else visible.delete(id);
+   }
+   if(added.length)record('viewport_exposure',{surface,item_ids:added,visible_item_ids:[...visible],threshold:0.5});
+  },{threshold:0.5});
+  root.querySelectorAll('[data-review-item]').forEach(row=>observer.observe(row));
+  exposureObservers.set(root,observer);
+ }
+ function refreshExposure(){
+  observeCandidates($('live-cart-items'),'assistant_cart_panel');
+  observeCandidates($('agent-cart-items'),'assistant_cart_dialog');
+ }
+ for(const modal of [$('agent-cart'),dialog,$('agent-choice')]){
+  new MutationObserver(refreshExposure).observe(modal,{attributes:true,attributeFilter:['open']});
+ }
+ document.addEventListener('visibilitychange',refreshExposure);
  function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
  function asset(src){try{const url=new URL(src,base+'/');return ['https:','http:'].includes(url.protocol)?url.href:'';}catch{return '';}}
  function section(label,child){const s=node('section',undefined,'detail-section');s.append(node('h3',label),child);return s;}
  function logScroll(){clearTimeout(scrollTimer);scrollTimer=null;if(active?.rendered)record('scroll',{item_id:active.id,surface:'product_detail',scroll_y:Math.round(dialog.scrollTop),viewport_height:dialog.clientHeight});}
  function endView(){
-  clearTimeout(scrollTimer);scrollTimer=null;
+  if(scrollTimer)logScroll();
   if(active?.rendered)record('back_or_close',{item_id:active.id,surface:'product_detail'});
   window.rsDetailObserverCleanup?.();active=null;request++;
  }
@@ -80,6 +110,19 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
  function motion(){if(!points.length)return;record('pointer_move',{surface:dialog.open?'product_detail':'assistant_observer',points});points=[];}
  document.addEventListener('pointermove',e=>{if(!e.isTrusted||!getRun()||getState()?.choice)return;points.push({x:Math.round(e.clientX),y:Math.round(e.clientY),at:new Date().toISOString()});if(points.length>=16)motion();clearTimeout(motionTimer);motionTimer=setTimeout(motion,180);},{capture:true,passive:true});
  document.addEventListener('click',e=>{if(!e.isTrusted||!getRun()||getState()?.choice)return;motion();record('pointer_click',{x:Math.round(e.clientX),y:Math.round(e.clientY),button:e.button,surface:dialog.open?'product_detail':'assistant_observer',item_id:active?.rendered?active.id:null});},{capture:true,passive:true});
- window.addEventListener('pagehide',()=>{motion();if(journal&&!getState()?.choice)record('page_exit',{item_id:active?.id||null,surface:'assistant_observer'});});
- return {open,update,observeState,record,flush,isOpen:()=>dialog.open,finish:async()=>{stopPresence?.();motion();if(dialog.open){endView();dialog.close();}if(journal)await journal.finish('selection_completed');}};
+ window.addEventListener('pagehide',()=>{motion();if(scrollTimer)logScroll();if(journal&&!getState()?.choice)record('page_exit',{item_id:active?.id||null,surface:'assistant_observer'});});
+ async function finish(){
+  stopPresence?.();motion();if(dialog.open){endView();dialog.close();}
+  if(journal)await journal.finish('selection_completed');
+  else if(getRun()&&window.rsTelemetryOutbox){
+   // A reload may see the saved choice before the previous page's observer
+   // events reached the server. Drain that run's stream before advancing.
+   const route='/api/sessions/'+getRun().id+'/review-events';
+   const owner='review:'+getRun().id;
+   await window.rsTelemetryOutbox.drain('journal:'+owner,'rs_durable_v3:'+owner+':',()=>true,
+    async(sessionId,events)=>(await api(route,{method:'POST',body:JSON.stringify({session_id:sessionId,events})})).json());
+  }
+  window.rsActiveReviewRun=null;
+ }
+ return {open,update,observeState,observeCandidates,record,flush,isOpen:()=>dialog.open,finish};
 };

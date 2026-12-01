@@ -36,3 +36,15 @@ dialog{border:0;border-radius:8px;padding:0;width:min(1100px,95vw);max-height:92
 .price-inputs{font-size:13px;color:#665d58}.price-inputs label{display:flex;align-items:center;gap:3px;border:1px solid #c8bfba;border-radius:5px;padding:5px 7px}
 .price-inputs input{width:65px;border:0;font:inherit;min-width:0;background:white}.apply-price{background:#a33a12;border-color:#a33a12;color:white}
 @media(max-width:560px){#price-filter{gap:8px;padding:10px}.price-presets button{padding:6px}.price-inputs{width:100%}}
+
+.card-bottom .compare-toggle{width:auto;background:#fff;color:#594c40;border:1px solid #d4ccc6;padding:5px 10px}
+.card-bottom .compare-toggle[aria-pressed=true]{background:#fff2e8;color:#a43a06;border-color:#cf7644}
+#compare-open[hidden]{display:none}
+#compare-body{overflow:auto;padding:0 18px 18px}
+#compare-body table{border-collapse:collapse;width:100%;font-size:14px}
+#compare-body th,#compare-body td{padding:10px;text-align:left;vertical-align:top;border-bottom:1px solid #e6e1dd}
+#compare-body thead th:not(:first-child){min-width:155px;max-width:260px}
+#compare-body thead img{display:block;width:100%;height:92px;object-fit:contain;margin-bottom:8px}
+#compare-body thead span{display:block}
+#compare-body thead button{margin-top:6px;font-size:12px}
+#compare-body tbody th{white-space:nowrap}

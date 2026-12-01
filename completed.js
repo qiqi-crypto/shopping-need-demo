@@ -22,11 +22,11 @@
    const saved=await window.rsIdentity.request('/api/participant/study/completion-code',{});
    if(!/^RS[A-F0-9]{24}$/.test(saved.code))throw Error('参与码暂未生成，请重试');
    title.textContent=a.protocol==='shopping-sequential-v1'?'购物体验已完成，谢谢参与！':'两轮购物已完成，谢谢参与！';
-   status.textContent='最后一步：复制下方参与码，返回 Credamo 问卷粘贴并提交，才算完成本次问卷。';
+   status.textContent='请复制本次完成码提交问卷，并保存用户名和完成码，回访时用它们登录。用户名：'+(window.rsIdentity.get()?.username||'请在记录设置中确认');
    code.value=saved.code;receipt.hidden=false;
    // Starting again is explicit; the server archives the old study only after
    // a new need is confirmed. The existing receipt and history remain intact.
-   action('重新开始一次体验',()=>{
+   action('开始下一次购物体验',()=>{
     sessionStorage.setItem('rs_restart_completed_study',a.assigned_at);
     location.href='index.html';
    });

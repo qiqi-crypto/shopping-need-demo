@@ -49,7 +49,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 
         <section id="step-life" aria-labelledby="title-life">
           <div class="step-label">01 / 选择场景</div><h2 id="title-life" tabindex="-1">从一个购物场景开始</h2><p class="lead">选择适合你的购物体验。</p>
-          <div class="moving-entry"><h3>🏠 搬家安家 · 连续购物</h3><p>想象你正在布置新家，逐个提出 8 个不同的购物需求。每件开始前，你可以选择自己搜索或让购物助手帮忙；两种方式各至少使用 3 次。</p><button class="primary" id="start-moving" type="button">开始搬家购物 →</button><p class="entry-note">接下来先填写近期买过的商品，再确认第一个需求和搬家预算。</p></div>
+          <div class="moving-entry"><h3>🏠 搬家安家 · 连续购物</h3><p>想象你正在布置新家，逐个提出 8 个不同的购物需求。每件开始前，你可以选择自己搜索或让购物助手帮忙；两种方式各至少使用 3 次。</p><button class="primary" id="start-moving" type="button">开始搬家购物 →</button> <button class="secondary" type="button" onclick="document.getElementById('identity-connect').click()">回访登录</button><p class="entry-note">接下来先填写近期买过的商品，再确认第一个需求和搬家预算。</p></div>
           <h3 class="scene-heading">或从全部生活场景中选择</h3>
           <div class="life-grid" id="life-grid" aria-label="生活场景"></div>
           <div id="life-detail" hidden><h3 id="life-detail-title">最近发生了什么？</h3><div class="subscene-grid" id="life-subscenes" aria-label="具体情况"></div></div>
@@ -145,7 +145,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
   </div>
   <p class="footer">演示版 · 需求确认后进入购物说明。浏览与对话按实验说明记录。<br></p>
 </main>
-<script src="agent-config.js?v=20261129-search"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=20261116-dataset1"></script><script src="visit-telemetry.js?v=20261116-dataset1"></script><script src="study-config.js?v=20261115"></script><script src="purchase-history.js?v=20261115-flow4"></script>
+<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=return-202612"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=20261116-dataset1"></script><script src="visit-telemetry.js?v=20261116-dataset1"></script><script src="study-config.js?v=20261115"></script><script src="purchase-history.js?v=20261115-flow4"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);

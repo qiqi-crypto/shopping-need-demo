@@ -151,7 +151,7 @@ async function renderProducts(){
  const pages=response.pages,resultCount=response.total;
  const retrieval={scores:new Map(response.scores.map(s=>[s.item_id,s.score])),matchedCount:response.matched_count,version:response.search_version,mode:response.search_mode};
  $('product-grid').inert=false;$('product-grid').setAttribute('aria-busy','false');
- $('result-count').textContent=searchScope==='all'?'全库搜索 · '+resultCount+' 件'+(query?'相关商品':'商品'):query?`${retrieval.matchedCount?retrieval.matchedCount+' 件相关商品优先，其他商品随后展示':'未找到相关商品，以下为本场景其他商品'} · 共 ${resultCount} 件`:`${resultCount} 件商品 · ${group||'全部品类'}`;
+ $('result-count').textContent=searchScope==='all'?(query?'含搜索词的商品 '+resultCount+' 件（含配件及用途描述）':'全库商品 '+resultCount+' 件'):query?`${retrieval.matchedCount?retrieval.matchedCount+' 件相关商品优先，其他商品随后展示':'未找到相关商品，以下为本场景其他商品'} · 共 ${resultCount} 件`:`${resultCount} 件商品 · ${group||'全部品类'}`;
  if(searchScope==='all' && response.query_fallback && response.effective_query){
   $('result-count').textContent += ' · 按“'+response.effective_query+'”查找';
  }

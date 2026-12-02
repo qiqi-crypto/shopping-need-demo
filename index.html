@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>我的购买需求 · 生活选物</title>
+  <title>我的购物计划 · 生活选物</title>
   <style>
     :root{--ink:#253d36;--muted:#68746d;--green:#285b4a;--line:#dce1d6;--paper:#fffef9;--bg:#f3f3eb;--soft:#e8eee1;--orange:#ab663b;--radius:22px}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #bc8849;outline-offset:4px}button:disabled{opacity:.5;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--green)}
@@ -34,26 +34,30 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
   .choice-grid>button[aria-pressed=true]{background:var(--soft);border:2px solid var(--green);font-weight:700}
 </style>
 
-<style>#demo-switch,#route-card,#route-intro,#demo-switch-help~details,#step-6>.field,#step-6>.notice,#step-6>.actions,#view-toggle{display:none!important}</style></head>
+<style>#demo-switch,#route-card,#route-intro,#demo-switch-help~details,#step-6>.field,#step-6>.notice,#step-6>.actions,#view-toggle{display:none!important}</style><link rel="stylesheet" href="participant.css?v=history4"></head>
 <body>
 <header>
   <div class="brand"><div class="mark" aria-hidden="true">选</div><div><strong>生活选物</strong><small>我的购买需求</small></div></div>
 
 </header>
 <main class="wrap">
-  <div class="intro"><h1>你的连续购物计划</h1><p>请设想接下来几周的生活，按你平时的习惯挑选商品。这是模拟购物，全程无需付款。</p></div>
+  <div class="intro"><h1>你接下来想买什么？</h1><p>选一个贴近你生活的场景，接下来几周分几次挑选需要的东西。这里是模拟购物，无需付款。</p></div>
+  <p><button class="secondary" id="return-visit" type="button">我来回访，查看以前的订单</button></p>
+  <section id="orders" class="panel body" style="margin:0 auto 24px;max-width:820px" hidden>
+    <h2>我的订单</h2><p id="order-status" role="status"></p><ol id="chosen-orders"></ol>
+    <section id="reported-orders" hidden><h3>我之前填写的购买记录</h3><ul id="reported-list"></ul></section>
+    <a id="home-shopping-history" href="history.html">查看浏览、比较和最终选择 →</a>
+    <p id="saved-plan-note" class="hint" hidden></p>
+    <div class="return-actions"><button class="primary" id="resume-plan" type="button" hidden>继续购物</button><button class="secondary" id="retry-orders" type="button" hidden>重新读取</button></div>
+  </section>
   <div class="layout participant" id="layout">
     <div class="panel">
       <ol class="progress" aria-label="填写进度"><li><span>1</span>生活场景</li><li><span>2</span>买过什么</li><li><span>3</span>开始挑选</li></ol>
       <div class="body">
         <section id="step-life" aria-labelledby="title-life">
           <div class="step-label">01 / 场景与预算</div><h2 id="title-life" tabindex="-1">这次体验要做什么？</h2>
-          <ol class="study-steps">
-            <li>从下面选一个生活场景，自己决定整项计划愿意花多少钱。8 个需求共用一份模拟预算，最低 2,000 元。</li>
-            <li>填写最近实际买过的至少 5 件商品。每件填名称或链接即可。</li>
-            <li>每次访问完成 1–3 个不同的购物需求，隔 3–7 天回来继续，累计完成 8 个。每件开始时选自己搜索或让助手找，两种方式各至少用 3 次。</li>
-            <li>看完商品后由你决定选哪件，也可以选“没有合适的，这次不选”。当天挑好后结束本次访问并保存回访码。下次用同一邮箱或用户名和回访码接着做，剩余预算会保留。</li>
-          </ol>
+          <p>先选场景和总预算，再写下最近买过的 5 件商品。之后，每件想买的东西都由你决定自己找，还是请助手帮忙找。</p>
+          <p>每次挑 1–3 件，隔 3–7 天回来继续。8 个需求共用一份预算，两种方式各体验至少 3 次。遇到不合适的商品，可以这次不选。</p>
           <h3>选择一个生活场景</h3>
           <div class="life-grid" id="life-grid" aria-label="选择本次购物场景"></div>
           <div class="field"><label for="plan-budget">你为整个购物计划预留多少元？</label>
@@ -61,8 +65,8 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
             <p class="hint" id="plan-budget-hint">至少 2,000 元人民币，涵盖所有回访和 8 个需求。</p>
           </div>
           <p id="life-error" class="error" role="alert" hidden>请先选择本次购物的场景。</p>
-          <div class="return-actions"><button class="primary" id="life-next">下一步：填写购买记录 →</button><button class="secondary" id="return-visit" type="button">回访登录</button><button class="secondary" id="resume-plan" type="button" hidden>继续上次的购物</button><a id="home-shopping-history" href="history.html" hidden>查看我的购物历史</a></div>
-          <p id="saved-plan-note" class="hint" hidden></p>
+          <div class="return-actions"><button class="primary" id="life-next">下一步：填写购买记录 →</button></div>
+
         </section>
         <section id="step-history" aria-labelledby="title-history" hidden>
           <div class="step-label">02 / 了解你的喜好</div><h2 id="title-history" tabindex="-1">以前买过哪些？</h2><p class="lead" id="history-context"></p>
@@ -165,23 +169,48 @@ $('life-next').onclick=()=>{
 };
 $('return-visit').onclick=()=>$('identity-connect').click();
 $('resume-plan').onclick=()=>location.href='moving.html?resume=1';
+let loadNumber=0;
 async function showSavedPlan(){
- const owner=window.rsIdentity.get()?.participant_id;
- $('home-shopping-history').hidden=!owner;
- $('resume-plan').hidden=true;$('saved-plan-note').hidden=true;$('life-next').disabled=false;
+ const load=++loadNumber,owner=window.rsIdentity.get()?.participant_id;
+ const current=()=>load===loadNumber&&owner===window.rsIdentity.get()?.participant_id;
+ $('orders').hidden=!owner;$('resume-plan').hidden=true;$('saved-plan-note').hidden=true;
+ $('reported-orders').hidden=true;$('reported-list').replaceChildren();$('chosen-orders').replaceChildren();
+ $('retry-orders').hidden=true;$('life-next').disabled=false;$('layout').hidden=!!owner;
+ $('return-visit').textContent=owner?'回访码与账号设置':'我来回访，查看以前的订单';
  if(!owner)return;
- try{
-  const a=await window.rsIdentity.request('/api/participant/study');
-  if(window.rsIdentity.get()?.participant_id!==owner)return;
-  $('resume-plan').textContent=a.completed?'查看上次完成码':'继续上次的购物';
-  $('resume-plan').hidden=false;
-  if(!a.completed){
-   const label=a.protocol==='shopping-sequential-v1'?lifeScenes[a.context?.confirmedNeed?.lifeContext?.id]?.label:'早期两轮购物';
-   $('saved-plan-note').textContent='这个账号还有未完成的'+(label||'购物')+'体验。点“继续上次的购物”接着做，完成后可以选择新场景。';
-   $('saved-plan-note').hidden=false;$('life-next').disabled=true;
-  }
- }catch(e){if(e.status!==404&&window.rsIdentity.get()?.participant_id===owner){$('resume-plan').textContent='查看上次进度';$('resume-plan').hidden=false;}}
+ $('order-status').textContent='正在读取订单…';
+ const line=(parent,text)=>{const li=document.createElement('li');li.textContent=text;parent.append(li);};
+ await Promise.all([
+  window.rsIdentity.request('/api/participant/history').then(({sessions})=>{
+   if(!current())return;
+   const choices=new Map();
+   for(const s of sessions){
+    if(!['self_browser','participant_confirmation'].includes(s.mode)||!s.selection)continue;
+    choices.set(s.task_group||s.session_id,s);
+   }
+   for(const s of [...choices.values()].reverse()){
+    if(!s.selection.item_id)continue;
+    const amount=s.selection.displayed_price,currency=s.selection.displayed_currency||s.selection.currency;
+    const value=Number.isFinite(amount)?[currency,amount].filter(x=>x!=null).join(' '):'';
+    line($('chosen-orders'),[s.started_at?.slice(0,10),s.need,s.item_title||s.selection.item_id,value].filter(Boolean).join(' · '));
+   }
+   $('order-status').textContent=$('chosen-orders').childElementCount?'你在这里最终选定的商品，最近的在最上面。':'你还没有在这里最终选定商品。以前比较过的商品可以在购物历史中查看。';
+  }).catch(()=>{if(current()){$('order-status').textContent='暂时没有读到订单，请重新读取。';$('retry-orders').hidden=false;}}),
+  window.rsIdentity.request('/api/participant/study').then(a=>{
+   if(!current())return;
+   const c=a.context||{};
+   for(const item of c.reportedHistory||c.confirmedNeed?.reportedHistory||[]){
+    line($('reported-list'),[item.name||item.reference,item.brand].filter(Boolean).join(' · '));
+   }
+   $('reported-orders').hidden=!$('reported-list').childElementCount;
+   $('resume-plan').textContent=a.completed?'查看上次完成码':a.arm?'继续上次未完成的挑选':'查看购物计划';
+   $('resume-plan').hidden=false;$('layout').hidden=!a.completed;
+   $('saved-plan-note').textContent=a.arm?'上次的挑选已保留。准备好后，可以接着挑。':'';
+   $('saved-plan-note').hidden=!a.arm;
+  }).catch(e=>{if(!current())return;if(e.status===404)$('layout').hidden=false;else{$('saved-plan-note').textContent='暂时无法读取购物进度。';$('saved-plan-note').hidden=false;$('retry-orders').hidden=false;}})
+ ]);
 }
+$('retry-orders').onclick=showSavedPlan;
 window.addEventListener('rs-identity-changed',showSavedPlan);showSavedPlan();
 $('history-form').addEventListener('submit',e=>{e.preventDefault();saveHistory();});
 $('history-cancel').addEventListener('click',()=>{resetHistoryEditor();});

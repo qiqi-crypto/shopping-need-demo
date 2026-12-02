@@ -66,6 +66,7 @@ function renderToolView(s){
 
 function renderLiveCart(s){
  const cart=s.cart||[],signature=JSON.stringify(cart);
+ el('preview-cart').textContent=(s.cart||[]).length?'去购物车选一件':'查看空购物车';
  el('preview-cart').disabled=!run||!!s.choice||['queued','starting','stopping'].includes(s.status);
  if(signature===lastCartSignature)return;lastCartSignature=signature;
  el('live-cart-count').textContent=cart.length;
@@ -91,11 +92,11 @@ async function updateFallbackPreview(state){
  }catch{ /* The next poll may retry a frame; shopping and feedback continue. */ }
  finally{snapshotInFlight=false;}
 }
-async function poll(){if(!run||polling)return;polling=true;try{const s=await(await api('/api/sessions/'+run.id)).json();latestState=s;renderActivity(s);cartDetails.observeState(s);cartDetails.update();renderLiveCart(s);renderToolView(s);el('finish-shopping').disabled=!!s.choice||['queued','stopping','starting'].includes(s.status);el('status').textContent=s.engine==='catalog-tools'&&['starting','running'].includes(s.status)?'正在搜索和挑选商品…':s.status==='queued'?'正在等待空闲助手'+(s.queue_position?'，排在第 '+s.queue_position+' 位':''):statuses[s.status]||s.status;el('step').textContent='第 '+s.step+' 步';if(s.messages.length!==lastMessageCount){el('messages').replaceChildren(...s.messages.map(m=>{const d=document.createElement('div');d.className='message '+m.role;d.textContent=m.text.replace(/\*\*/g,'');return d;}));lastMessageCount=s.messages.length;el('messages').scrollTop=el('messages').scrollHeight;}
+async function poll(){if(!run||polling)return;polling=true;try{const s=await(await api('/api/sessions/'+run.id)).json();latestState=s;renderActivity(s);cartDetails.observeState(s);cartDetails.update();renderLiveCart(s);renderToolView(s);el('finish-shopping').disabled=!!s.choice||['queued','stopping','starting'].includes(s.status);el('status').textContent=s.engine==='catalog-tools'&&['starting','running'].includes(s.status)?'正在搜索和挑选商品…':s.status==='queued'?'正在等待空闲助手'+(s.queue_position?'，排在第 '+s.queue_position+' 位':''):(s.status==='waiting_for_feedback'&&!s.cart?.length?'这次还没有找到合适的商品，可以补充要求':statuses[s.status]||s.status);el('step').textContent='第 '+s.step+' 步';if(s.messages.length!==lastMessageCount){el('messages').replaceChildren(...s.messages.map(m=>{const d=document.createElement('div');d.className='message '+m.role;d.textContent=m.text.replace(/\*\*/g,'');return d;}));lastMessageCount=s.messages.length;el('messages').scrollTop=el('messages').scrollHeight;}
  el('feedback-status').textContent='';
  if(s.engine!=='catalog-tools')connectPreview();
  updateFallbackPreview(s);
- if(['closed','error'].includes(s.status)){el('send').disabled=true;el('stop').textContent='已结束';el('stop').disabled=true;previewSocket?.close();}
+ if(['closed','error'].includes(s.status)){el('send').disabled=true;if(!s.choice)el('feedback-status').textContent='本次查找已结束。你可以打开购物车确认选择，也可以返回首页查看以前的订单。';el('stop').textContent='已结束';el('stop').disabled=true;previewSocket?.close();}
  if(finishRequested&&['waiting_for_user','waiting_for_feedback','paused','closed','error'].includes(s.status)){finishRequested=false;showCart();}
  if(s.choice){el('feedback-status').textContent=window.rsStudyAssignment?.protocol==='shopping-sequential-v1'?'这件选择已保存。':'本轮选择已保存。需要开始新的购物，请返回首页填写需求。';el('message').disabled=true;el('send').disabled=true;el('agent-return').hidden=false;if(!el('agent-return').dataset.ready){await cartDetails.finish();el('agent-return').dataset.ready='true';window.showRoundNext?.(el('agent-return'),{run_id:run.id});}}
  }catch(e){error(e);}finally{polling=false;}}

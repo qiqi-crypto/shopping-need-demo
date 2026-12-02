@@ -1,5 +1,6 @@
 /* Participant-facing pages cannot offer a mode switch. The server owns assignment. */
 window.rsStudyReady=(async()=>{
+ if(window.rsReturningHome)return false;
  const agentObserver=new URLSearchParams(location.hash.slice(1)).has('agent_run')||sessionStorage.getItem('rs_agent_observer');
  if(agentObserver)return true;
  document.documentElement.classList.add('study-loading');

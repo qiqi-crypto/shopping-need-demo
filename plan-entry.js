@@ -41,6 +41,24 @@
   const scene=window.studyScenes[context?.confirmedNeed?.lifeContext?.id];
   $('plan-title').textContent=scene?scene.label+'购物计划':'我的购物计划';
   $('plan-situation').textContent=scene?.situation||'';
+  const suggestions=scene?.needSuggestions||[];
+  $('need-examples').hidden=!suggestions.length;
+  const field=$('need');
+  $('need-options').replaceChildren(...suggestions.map(label=>{
+   const button=document.createElement('button');
+   button.type='button';button.id='need-example-'+context.confirmedNeed.lifeContext.id+'-'+label;
+   button.textContent=label;
+   button.onclick=()=>{
+    const text=field.value.trim();
+    const previous=suggestions.find(item=>text===item||text.startsWith(item+'，'));
+    const detail=previous?text.slice(previous.length).replace(/^，/,''):text;
+    const value=detail?label+'，'+detail:label;
+    if(value.length>field.maxLength){field.focus();return;}
+    field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.focus();field.setSelectionRange(value.length,value.length);
+   };
+   return button;
+  }));
  }
  showScene(initial);
  function goActive(a,startAgent=false){

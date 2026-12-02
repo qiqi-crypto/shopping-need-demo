@@ -1,7 +1,7 @@
 /* Identical event envelope; identity and operator source are attached by the server. */
 (() => {
  const h=new URLSearchParams(location.hash.slice(1));let run=h.get('agent_run'),token=h.get('write_token');
- if(run&&token){sessionStorage.setItem('rs_agent_observer',JSON.stringify({run,token}));history.replaceState({},'',location.pathname+location.search);}
+ if(run&&token){if(h.has('need'))sessionStorage.setItem('rs_agent_need:'+run,JSON.stringify({want:h.get('need'),budget:h.get('cap')}));sessionStorage.setItem('rs_agent_observer',JSON.stringify({run,token}));history.replaceState({},'',location.pathname+location.search);}
  else{try{const saved=JSON.parse(sessionStorage.getItem('rs_agent_observer'));run=saved?.run;token=saved?.token;}catch{}}
  if(run&&token){
  document.documentElement.dataset.agentBrowser='true';

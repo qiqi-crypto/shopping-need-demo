@@ -166,6 +166,7 @@ async function renderProducts(){
    response.type_absent?(searchScope==='all'?'全库':'当前场景')+'暂无匹配的'+kind+'（不限价也无结果）':'当前价格范围内没有找到'+kind;
 
  }
+ if(response.constrained) $('result-count').textContent=resultCount?'符合搜索条件的商品 '+resultCount+' 件':'暂无同时符合这些条件的商品';
  if(searchScope==='all' && response.query_fallback && response.effective_query){
   $('result-count').textContent += ' · 按“'+response.effective_query+'”查找';
  }
@@ -333,6 +334,15 @@ const restoreIds = [...new Set([...(session.cart || []), ...compared])];
 if(restoreIds.some(id=>!itemMap.has(id))){
  try{await humanLoader.restore(restoreIds);}
  catch(e){toast('购物车商品暂时无法加载，请刷新重试。');return;}
+}
+// Start self-directed visits with the participant's own confirmed task.
+if(lockedPlan&&session.status==='open'){
+ const words=agentBrowserMode?JSON.parse(sessionStorage.getItem('rs_agent_need:'+currentOwner().slice(6))||'null'):window.rsStudyAssignment?.context?.confirmedNeed?.currentWords;
+ if(words?.want&&humanManifest.global_count){
+  searchScope='all';query=words.want;$('query').value=query;
+  const cap=String(words.budget||'').trim().match(/^(?:[¥￥]\s*)?(\d+(?:\.\d{1,2})?)\s*元?(?:以内|以下)?$/);
+  if(cap&&Number(cap[1])>0){priceBounds.max_price=Number(cap[1]);$('max-price').value=cap[1];markPricePreset();}
+ }
 }
 if(session.final_selection?.item_id)await humanLoader.restore([session.final_selection.item_id]);
 cart=new Set(session.cart||[]);if(['selected','no_selection'].includes(session.status)){renderSceneTabs();renderGroups();showOutcome(session.status);}else render();

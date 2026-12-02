@@ -62,6 +62,7 @@ let humanLoader=null,humanManifest=null;
  }
 }
 let searchScope='scene';
+let sportSearchDefault=lockedPlan&&scene==='sports'&&!!humanManifest.global_count;
 let priceBounds={};
 function markPricePreset(){
  const applied=[priceBounds.min_price??'',priceBounds.max_price??''].join(',');
@@ -108,6 +109,7 @@ function consider(id,reason,snapshot=displayState(),comparisonGroup=null) {
 }
 function changeScope(scope, words, trigger) {
  if (!activeSession()) return;
+ sportSearchDefault=false;
  searchScope = scope;
  group = '';
  page = 1;
@@ -122,10 +124,11 @@ function renderSceneTabs() {
  if(scopeBox)scopeBox.hidden=!humanManifest.global_count;
  scopeBox?.querySelectorAll('[data-scope]').forEach(button=>{
   button.setAttribute('aria-pressed',String(searchScope===button.dataset.scope));
-  button.disabled=searchScope===button.dataset.scope;
+  button.disabled=!sportSearchDefault&&searchScope===button.dataset.scope;
   button.onclick=()=>changeScope(button.dataset.scope, $('query').value.trim(), 'scope_change');
  });
- $('query').placeholder=searchScope==='all'?'搜索全库商品、品牌、规格':'搜索当前场景的商品、品牌、规格';
+ document.querySelector('#search-form button').textContent=sportSearchDefault?'搜索全库':'搜索';
+ $('query').placeholder=sportSearchDefault||searchScope==='all'?'搜索全库商品、品牌、规格':'搜索当前场景的商品、品牌、规格';
  $('scene-heading').textContent=searchScope==='all'?'全库商品':SCENE_COPY[scene][0];$('scene-description').textContent=searchScope==='all'?'按关键词和价格查找各类商品。':SCENE_COPY[scene][1];
  if(lockedPlan){
   $('scene-tabs').textContent=window.studyScenes[scene].label;
@@ -138,7 +141,7 @@ function renderSceneTabs() {
 }
 function renderGroups(){$('group-list').hidden=searchScope==='all';$('group-list').previousElementSibling.hidden=searchScope==='all';const counts=humanManifest.groups[scene];
  $('group-list').innerHTML=[['','全部品类'],...Object.entries(counts).map(([g,n])=>[g,g+' · '+n])].map(([g,label])=>`<button data-group="${esc(g)}" aria-pressed="${g===group}">${esc(label)}</button>`).join('');
- $('group-list').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!activeSession())return;group=b.dataset.group;page=1;event('category_filter',{group});render();});}
+ $('group-list').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!activeSession())return;sportSearchDefault=false;group=b.dataset.group;page=1;event('category_filter',{group});render();});}
 function highlights(p){return Object.entries(attributesOf(p)).filter(([k,v])=>/材质|品牌|容量|尺寸|规格|适用对象/.test(k)&&v.length<=3).slice(0,2).map(([k,v])=>k+'：'+v.join(' / '));}
 function render(){renderSceneTabs();renderGroups();renderProducts();}
 async function renderProducts(){
@@ -249,7 +252,7 @@ $('no-selection').onclick=()=>{if(agentBrowserMode)return;if(!activeSession())re
 function finish(status){finishScroll();++renderSerial;++detailSerial;searchAbort?.abort();stopPresence?.();history.replaceState({},'',location.pathname+location.search);event('session_ended',{status});session.status=status;session.ended_at=new Date().toISOString();save();showOutcome(status);}
 function showOutcome(status){document.querySelectorAll('dialog[open]').forEach(d=>d.close());observer?.disconnect();document.querySelector('.bottom-bar').hidden=true;$('outcome').hidden=false;$('outcome').innerHTML='<strong>'+ (status==='selected'?'已记录你的选择':'已记录：这次先不选')+'</strong><p>'+ (status==='selected'?esc(itemMap.get(session.final_selection.item_id).title):'这轮没有选中商品。')+'</p><div id="round-next"></div>';window.showRoundNext?.($('round-next'),{client_id:session.session_id});$('outcome').scrollIntoView({behavior:'smooth'});}
 $('new-session').onclick=()=>{if(agentBrowserMode)return;if(session.status==='open'){event('session_ended',{status:'abandoned'});session.status='abandoned';session.ended_at=new Date().toISOString();save();}compared.clear();cart.clear();clearPrices();group='';query='';$('query').value='';page=1;startSession();$('outcome').hidden=true;render();toast('新会话已开始，用户身份保持不变，连接后会自动存到服务器。');};
-$('search-form').onsubmit=e=>{e.preventDefault();if(!activeSession())return;query=$('query').value.trim();page=1;event('search',{query,scene,group,...priceBounds});renderProducts();};
+$('search-form').onsubmit=e=>{e.preventDefault();if(!activeSession())return;query=$('query').value.trim();if(sportSearchDefault&&query){changeScope('all',query,'submit');return;}page=1;event('search',{query,scene,group,...priceBounds});renderProducts();};
 document.querySelectorAll('[data-price]').forEach(b=>b.onclick=()=>{
  if(!activeSession())return;
  const [low,high]=b.dataset.price.split(',');

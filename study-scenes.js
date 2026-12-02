@@ -12,4 +12,10 @@ window.studyScenes = {
     examples: '奶瓶、抱被、婴童收纳用品、婴儿推车',
     firstNeed: '照顾宝宝，你想先准备什么？',
   },
+  sports: {
+    label: '开始规律运动',
+    situation: '接下来几周，你想把运动变成习惯。今天练什么、去哪里、需要添置什么，都可以按自己的安排决定。',
+    examples: '跑步腰包、头灯、防潮垫',
+    firstNeed: '为接下来的运动，你想先添置什么？',
+  },
 };

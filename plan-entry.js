@@ -2,6 +2,20 @@
  const $=id=>document.getElementById(id),status=$('status');
  const params=new URLSearchParams(location.search);
  const identity=window.rsIdentity;
+ const nameField=$('return-username');
+ function nameError(message){
+  $('username-error').textContent=message;$('username-error').hidden=!message;
+  nameField.setAttribute('aria-invalid',String(!!message));
+  if(message){status.textContent=message;nameField.focus();}
+ }
+ nameField.addEventListener('input',()=>{if(!$('username-error').hidden){nameError('');status.textContent='';}});
+ function checkName(value){
+  const normalized=value.normalize('NFKC').trim().toLowerCase();
+  if(normalized.includes('@')){
+   return /^[a-z0-9_+.%'-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(normalized)&&!normalized.includes('..')&&!normalized.includes('.@')&&!/^[.+=-]/.test(normalized)?'':'请填写完整邮箱，例如 name@example.com。';
+  }
+  return /^[\p{L}\p{N}_.-]{2,40}$/u.test(normalized)?'':'请填写 2–40 个字的用户名，可用中文、字母、数字、下划线、短横线或点号。';
+ }
  const draftKey='rs_plan_draft_v1';
  let state=null,mode=null,initial=null,requestId=null,draft=null,submitting=false,readVersion=0,seenOwner=identity.get()?.participant_id;
  try{
@@ -153,7 +167,9 @@
    sessionStorage.setItem(draftKey,JSON.stringify(draft));
   }
   if(!identity.get().username){
-   const account=await identity.request('/api/participant/username',{username,reminder_opt_in:!!$('signup-opt-in')?.checked});
+   let account;
+   try{account=await identity.request('/api/participant/username',{username,reminder_opt_in:!!$('signup-opt-in')?.checked});}
+   catch(e){if(e.status===409||e.status===422)e.field='username';throw e;}
    identity.remember({...identity.get(),username:account.username});
   }
   await window.rsLinkVisit?.();
@@ -168,7 +184,7 @@
  $('task-form').onsubmit=async e=>{
   e.preventDefault();if(submitting)return;
   status.textContent='';const need=$('need').value.trim(),budget=$('item-budget').value.trim(),username=$('return-username').value.trim();
-  if(!state&&!identity.get()?.username&&!username){status.textContent='请填写回访用户名。';$('return-username').focus();return;}
+  if(!state&&!identity.get()?.username){const message=checkName(username);if(message){nameError(message);return;}}
   if(!need){status.textContent='请先填写这次想买什么。';return;}
   if(!mode){status.textContent='请选择自己搜索或让购物助手帮忙。';return;}
   const totalBudget=$('draft-total-budget')?.valueAsNumber??draft?.totalBudget;
@@ -185,7 +201,7 @@
    const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:mode});
    if(draft&&JSON.parse(sessionStorage.getItem(draftKey)||'null')?.id===draft.id)sessionStorage.removeItem(draftKey);
    requestId=null;if(a.arm)goActive(a,true);else render(a);
-  }catch(e){error(e);}finally{form.inert=false;form.removeAttribute('aria-busy');submitting=false;setBusy($('start-task'),false);}
+  }catch(e){form.inert=false;if(e.field==='username')nameError(e.message==='服务器暂时不可用'?'请检查回访邮箱或用户名后重试。':e.message);else error(e);}finally{form.inert=false;form.removeAttribute('aria-busy');submitting=false;setBusy($('start-task'),false);}
  };
  $('finish').onclick=async()=>{status.textContent='';setBusy($('finish'),true);try{const a=await window.rsIdentity.request('/api/participant/sequential/finish',{});if(a.completed)location.href='completed.html?v=20261126-balanced1';}catch(e){error(e);setBusy($('finish'),false);}};
  restore();

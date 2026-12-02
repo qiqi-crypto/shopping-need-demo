@@ -65,6 +65,10 @@ let searchScope='scene';
 let priceBounds={};
 function markPricePreset(){
  const applied=[priceBounds.min_price??'',priceBounds.max_price??''].join(',');
+ const chip=$('remove-price'),{min_price:lo,max_price:hi}=priceBounds;
+ chip.hidden=lo==null&&hi==null;
+ const range=lo==null?'¥'+hi+' 以内':hi==null?'¥'+lo+' 以上':'¥'+lo+' – ¥'+hi;
+ chip.textContent=chip.hidden?'':'价格：'+range+' ×';chip.setAttribute('aria-label','移除价格筛选');
  document.querySelectorAll('[data-price]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.price===applied)));
 }
 function clearPrices(){priceBounds={};$('price-filter')?.reset();markPricePreset();}
@@ -139,6 +143,7 @@ function highlights(p){return Object.entries(attributesOf(p)).filter(([k,v])=>/�
 function render(){renderSceneTabs();renderGroups();renderProducts();}
 async function renderProducts(){
  const serial=++renderSerial;searchAbort?.abort();searchAbort=new AbortController();
+ document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sort===sort)));
  const requested={scene,scope:searchScope,group,query,sort,page,...priceBounds};
  observer?.disconnect();$('product-grid').inert=true;$('product-grid').setAttribute('aria-busy','true');$('product-grid').querySelectorAll('button').forEach(b=>b.disabled=true);
  $('pagination').querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -261,6 +266,11 @@ if($('price-filter')) $('price-filter').onsubmit=e=>{
  query=$('query').value.trim();page=1;
  markPricePreset();event('search',{trigger:'price_filter',scene,group,query,...priceBounds});renderProducts();
 };
+$('remove-price').onclick=()=>{if(!activeSession())return;clearPrices();page=1;event('search',{trigger:'remove_price',scope:searchScope,scene,group,query});renderProducts();};
+document.querySelectorAll('[data-sort]').forEach(button=>button.onclick=()=>{
+ if(!activeSession())return;
+ $('sort').value=button.dataset.sort;$('sort').dispatchEvent(new Event('change'));
+});
 $('sort').onchange=()=>{if(!activeSession())return;sort=$('sort').value;page=1;event('sort_change',{sort,sort_version:window.catalogSorting.version});renderProducts();};
 $('clear-filters').onclick=()=>{if(!activeSession())return;clearPrices();group='';query='';page=1;sort='default';$('query').value='';$('sort').value=sort;event('filters_cleared');render();};
 function platformSession(s){return {user_id:s.user_id,session_id:s.session_id,started_at:s.started_at,ended_at:s.ended_at??null,

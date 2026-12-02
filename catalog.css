@@ -48,3 +48,5 @@ dialog{border:0;border-radius:8px;padding:0;width:min(1100px,95vw);max-height:92
 #compare-body thead span{display:block}
 #compare-body thead button{margin-top:6px;font-size:12px}
 #compare-body tbody th{white-space:nowrap}
+
+.quick-sort{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.quick-sort button,#remove-price{background:white;border:1px solid #d4cdc8;border-radius:5px;cursor:pointer;color:inherit;padding:7px 10px;font:inherit;font-size:14px}.quick-sort button[aria-pressed=true],#remove-price{background:#fff2e8;color:#893607;border-color:#d37647}#remove-price{margin:8px 0 0}.toolbar{flex-wrap:wrap;gap:8px}

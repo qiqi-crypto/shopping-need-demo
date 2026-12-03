@@ -16,6 +16,7 @@ function msg(s){$('message').textContent=s||''}function fmt(t){if(!t)return '';t
 async function req(path,options={}){if(!base)throw Error('信息搜索服务尚未配置，请稍后再试。');let r;const target=path.startsWith('/api/topics/qovia/')?(state.phase==='setup'?qoviaBase:(state.qovia_endpoint||base)):base;try{r=await fetch(target+path,{...options,headers:{'Content-Type':'application/json',...options.headers},signal:AbortSignal.timeout((path==='/api/topics/summary'||path==='/api/topics/qovia/summary')?240000:path.startsWith('/api/topics/search')?80000:45000)})}catch{throw Error('暂时连接不上信息搜索服务，请稍后重试。')}let d;try{d=await r.json()}catch{throw Error('服务返回的数据无法读取。')}if(!r.ok){const e=Error(typeof d.detail==='string'?d.detail:'搜索服务暂时不可用，请稍后重试。');e.status=r.status;throw e}return d}
 function post(path,data){return req(path,{method:'POST',body:JSON.stringify(data)})}
 function buttons(id,handler){$(id).addEventListener('click',handler)}
+const methodName=arm=>arm==='human'?'自己搜索':'AI 辅助搜索';
 function sourceCard(x,number){return `<article class="source" ${number?`id="topic-source-${number}"`:''} data-record-post="${esc(x.id||'')}"><h3>${esc(x.author||'公开帖子')} ${x.published_at?' · '+esc(fmt(x.published_at)):''}</h3><p>${esc(x.text)}</p></article>`}
 function sourceDescription(){return state.snapshot_digest?`资料采集于 ${fmt(state.snapshot_at)}（北京时间），${state.page_count?state.page_count+' 次拉取，':''}去重后 ${state.items.length} 条`:`本批资料共 ${state.items.length} 条`}
 const scales=[['fit','这种方式多大程度上帮助你了解想知道的内容？','完全没有','非常有帮助'],['ease','你觉得这种方式使用起来有多省力？','非常费力','非常省力'],['satisfaction','你对这次查找体验满意吗？','非常不满意','非常满意']];
@@ -72,7 +73,9 @@ async function qoviaSearch(){
  }catch(e){if($('sources'))$('sources').innerHTML='';msg(e.message)}finally{qoviaBusy=false}
 }
 function round(){
- const arm=state.order[state.round];$('phase-label').textContent=`第 ${state.round+1} 轮`;$('progress').textContent=`${state.round+2} / 4`;
+ const arm=state.order[state.round];
+ const label=`第 ${state.round+1} 轮`;
+ $('phase-label').textContent=credamoRound?`${label} · ${methodName(arm)}`:label;$('progress').textContent=`${state.round+2} / 4`;
  $('app').innerHTML=`<h1>${arm==='human'?'自己查找信息':'AI 帮你整理'}</h1><p>两轮使用同一个历史资料库。</p><div class="banner"><strong>${esc(state.topic)}</strong><br>${esc(state.question)}</div>${arm==='human'?`<div class="bar"><input type="text" id="filter" placeholder="在历史帖子中搜索"><button id="filter-button">搜索</button></div><p class="help">共 ${state.corpus_total} 条资料，仅展示微博配文；可输入关键词筛选，也可以浏览。</p><div id="sources"></div><div class="actions"><button id="qovia-prev">上一页</button><span id="qovia-page-info"></span><button id="qovia-next">下一页</button></div>`:`<p class="help">AI 会从资料库中挑选微博并整理，请查看引用。</p><button id="get-ai" class="primary">${state.ai?'重新生成摘要':'生成摘要'}</button><p id="ai-status" class="ai-status" role="status" aria-live="polite"></p><div id="ai-result"></div>`}<div class="actions"><button id="to-eval" class="primary" ${arm==='ai'&&!state.ai?'disabled':''}>${credamoRound?'完成本轮':'完成本轮，填写体验'}</button></div>`;
  if(arm==='human'){
   qoviaPage=1;qoviaQuery='';$('filter-button').onclick=()=>{qoviaPage=1;qoviaQuery=$('filter').value.trim();qoviaSearch()};
@@ -142,7 +145,7 @@ function renderCredamoRound(){
  const rounds=state.credamo_rounds||[];
  if(credamoRound===1&&rounds.length){
   $('phase-label').textContent='第 1 轮完成';$('progress').textContent='1 / 2';
-  $('app').innerHTML=`<h1>第一轮体验已完成</h1><p>本轮方式：${rounds[0].mode==='human'?'自己查找':'AI 帮助'}。</p><p>点击问卷弹窗的「继续作答」，回答第一轮体验题，然后从见数问卷打开第二轮。</p>`;
+  $('app').innerHTML=`<h1>第一轮体验已完成</h1><p><strong>第一轮 · ${methodName(rounds[0].mode)}</strong></p><p>点击问卷弹窗的「继续作答」，先确认本轮方式，再回答第一轮体验题。</p>`;
   return true;
  }
  if(credamoRound===2&&!rounds.length){
@@ -177,6 +180,6 @@ async function saveCredamoCompletion(){
  }catch(err){msg(err.message+'。请重试获取完成码。');button.disabled=false}
  finally{busy=false}
 }
-function render(){msg('');if(credamoRound&&renderCredamoRound())return;if(state.phase==='setup')setup();else if(state.phase==='round')round();else if(state.phase==='evaluation')evaluation();else if(state.phase==='comparison')comparison();else if(state.phase==='done'){$('phase-label').textContent='已完成';$('progress').textContent='完成';$('app').innerHTML=`<h1>已完成，谢谢参与！</h1><p>${credamoRound?'请复制完成码，点击问卷弹窗的「继续作答」，回答剩余问题后在最后一题粘贴。':'请复制完成码，返回 Credamo 粘贴提交。'}</p>${state.receipt?`<p>完成码：<strong>${esc(state.receipt)}</strong></p><button id="copy-code" type="button">复制完成码</button><p id="copy-status" aria-live="polite"></p>`:''}${credamoRound?'':'<div class="actions"><button id="restart">再次体验</button></div>'}`;if($('copy-code'))$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(state.receipt);$('copy-status').textContent='已复制';}catch{$('copy-status').textContent='请长按或选中上方完成码复制。';}};if($('restart'))$('restart').onclick=async()=>{try{await recorder.flush();sessionStorage.removeItem(K);location.reload()}catch{if($('copy-status'))$('copy-status').textContent='请先连接网络，保存操作记录后再继续。'}}}else{state.phase='setup';save();setup()}}
+function render(){msg('');if(credamoRound&&renderCredamoRound())return;if(state.phase==='setup')setup();else if(state.phase==='round')round();else if(state.phase==='evaluation')evaluation();else if(state.phase==='comparison')comparison();else if(state.phase==='done'){$('phase-label').textContent='已完成';$('progress').textContent='完成';$('app').innerHTML=`<h1>已完成，谢谢参与！</h1>${credamoRound?`<p><strong>第一轮 · ${methodName(state.order[0])}</strong><br><strong>第二轮 · ${methodName(state.order[1])}</strong></p><p>请先复制完成码，再点击问卷弹窗的「继续作答」返回见数，把完成码粘贴到紧接着的一题。</p>`:'<p>请复制完成码，返回 Credamo 粘贴提交。</p>'}${state.receipt?`<p>完成码：<strong>${esc(state.receipt)}</strong></p><button id="copy-code" type="button">复制完成码</button><p id="copy-status" aria-live="polite"></p>`:''}${credamoRound?'':'<div class="actions"><button id="restart">再次体验</button></div>'}`;if($('copy-code'))$('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(state.receipt);$('copy-status').textContent='已复制';}catch{$('copy-status').textContent='请长按或选中上方完成码复制。';}};if($('restart'))$('restart').onclick=async()=>{try{await recorder.flush();sessionStorage.removeItem(K);location.reload()}catch{if($('copy-status'))$('copy-status').textContent='请先连接网络，保存操作记录后再继续。'}}}else{state.phase='setup';save();setup()}}
 render();
 })();

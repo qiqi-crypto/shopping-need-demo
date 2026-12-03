@@ -208,7 +208,26 @@ function closeDialog(id){if(id==='detail-dialog'&&detailScrollTimer)recordDetail
 window.addEventListener('popstate',()=>{if($('detail-dialog').open){++detailSerial;$('detail-dialog').close();event('back_or_close',{from:'detail-dialog',item_id:currentItem,via:'browser_history',elapsed_open_ms:detailOpenedAt===null?null:Math.round(performance.now()-detailOpenedAt)});currentItem=null;}});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeDialog(b.dataset.close));
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('cancel',e=>{if(d.id==='detail-dialog')++detailSerial;if(d.id==='detail-dialog'&&history.state?.detail){e.preventDefault();history.back();}else event('back_or_close',{from:d.id,via:'escape'});}));
-function updateCart(){session.cart=[...cart];save();$('cart-open').textContent=`购物车（${cart.size}） · 最后选一件`;document.querySelectorAll('[data-cart]').forEach(b=>b.textContent=cart.has(b.dataset.cart)?'已加入 · 点击移除':'加入购物车');}
+function retainedCandidate(id){
+ const policy=agentBrowserMode&&window.rsFeedbackCartPolicy;
+ return policy?.keepPrior && policy.previous.includes(id);
+}
+function requestedAdditionsComplete(){
+ const policy=agentBrowserMode&&window.rsFeedbackCartPolicy;
+ return policy?.maximum!=null && [...cart].filter(id=>!policy.previous.includes(id)).length>=policy.maximum;
+}
+function updateCart(){
+ session.cart=[...cart];save();
+ $('cart-open').textContent='购物车（'+cart.size+'） · 最后选一件';
+ const complete=requestedAdditionsComplete();
+ document.querySelectorAll('[data-cart]').forEach(button=>{
+  const added=cart.has(button.dataset.cart);
+  button.textContent=added?(agentBrowserMode?'已加入购物车':'已加入 · 点击移除'):complete?'本次已加够':'加入购物车';
+  if(agentBrowserMode)button.disabled=added||complete;
+ });
+}
+if(agentBrowserMode)window.rsRefreshCartControls=updateCart;
+
 function refreshComparisonButtons() {
  const button = $('compare-open');
  button.hidden = compared.size === 0;
@@ -251,8 +270,13 @@ $('compare-open').onclick = () => {
   item_snapshots:products.map(p => ({item_id:p.id,title:p.title,...priceRecord(p),rating_shown:p.rating??null,rating_count_shown:p.rating_count??null}))});
  for (const id of ids) consider(id, 'explicit_comparison', context, groupId);
 };
-function toggleCart(id){if(!activeSession())return;const removing=cart.has(id);if(removing)cart.delete(id);else cart.add(id);event(removing?'cart_remove':'cart_add',{item_id:id,cart_item_ids:[...cart],...priceRecord(itemMap.get(id))});updateCart();if(!removing&&$('cart-dialog').open&&!$('cart-dialog').matches(':modal'))$('cart-dialog').close();toast(removing?'已移出购物车':'已加入购物车，可以继续挑选');}
-$('cart-open').onclick=()=>{if(!activeSession())return;event('cart_open',{item_ids:[...cart]});$('cart-body').innerHTML=cart.size?[...cart].map(id=>{const p=itemMap.get(id);return `<div class="cart-row"><img src="${esc(p.images[0].src)}" alt=""><div><b>${esc(p.title)}</b><p>${priceLabel(p)}</p><button data-cart-remove="${esc(id)}">移出</button> ${agentBrowserMode?'':`<button class="primary" data-final="${esc(id)}">最终选这件</button>`}</div></div>`;}).join(''):'购物车还是空的，先去找找想要的商品。';$('cart-body').querySelectorAll('[data-cart-remove]').forEach(b=>b.onclick=()=>{toggleCart(b.dataset.cartRemove);$('cart-dialog').close();$('cart-open').click();});$('cart-body').querySelectorAll('[data-final]').forEach(b=>b.onclick=()=>choose(b.dataset.final));if($('cart-dialog').open)$('cart-dialog').close();cart.size?$('cart-dialog').showModal():$('cart-dialog').show();};
+function toggleCart(id,explicitRemoval=false){if(agentBrowserMode){
+ if(cart.has(id)&&(!explicitRemoval||retainedCandidate(id)))return;
+ if(!cart.has(id)&&requestedAdditionsComplete()){
+  toast('已加够本次要求的候选，请查看购物车');return;
+ }
+}if(!activeSession())return;const removing=cart.has(id);if(removing)cart.delete(id);else cart.add(id);event(removing?'cart_remove':'cart_add',{item_id:id,cart_item_ids:[...cart],...priceRecord(itemMap.get(id))});updateCart();if(!removing&&$('cart-dialog').open&&!$('cart-dialog').matches(':modal'))$('cart-dialog').close();toast(removing?'已移出购物车':'已加入购物车，可以继续挑选');}
+$('cart-open').onclick=()=>{if(!activeSession())return;event('cart_open',{item_ids:[...cart]});$('cart-body').innerHTML=cart.size?[...cart].map(id=>{const p=itemMap.get(id);return `<div class="cart-row"><img src="${esc(p.images[0].src)}" alt=""><div><b>${esc(p.title)}</b><p>${priceLabel(p)}</p><button data-cart-remove="${esc(id)}" ${retainedCandidate(id)?'disabled':''}>${retainedCandidate(id)?'已保留':'移出'}</button> ${agentBrowserMode?'':`<button class="primary" data-final="${esc(id)}">最终选这件</button>`}</div></div>`;}).join(''):'购物车还是空的，先去找找想要的商品。';$('cart-body').querySelectorAll('[data-cart-remove]').forEach(b=>b.onclick=()=>{toggleCart(b.dataset.cartRemove,true);$('cart-dialog').close();$('cart-open').click();});$('cart-body').querySelectorAll('[data-final]').forEach(b=>b.onclick=()=>choose(b.dataset.final));if($('cart-dialog').open)$('cart-dialog').close();cart.size?$('cart-dialog').showModal():$('cart-dialog').show();};
 function choose(id){if(!activeSession())return;consider(id,'explicit_final_choice',{available_item_ids:[...cart],viewport_item_ids:[],positions:[...cart].map((item_id,i)=>({item_id,result_position:i+1}))});pendingChoice={item_id:id,variant_options:id===currentItem?{...variants}:{},displayed_price:itemMap.get(id).display_price,currency:'CNY',price_method:itemMap.get(id).price_method,price_lower_fen:itemMap.get(id).price_lower_fen,price_upper_fen:itemMap.get(id).price_upper_fen,source_price:itemMap.get(id).price_status==='experimental_reference'?null:itemMap.get(id).price,source_currency:itemMap.get(id).currency,price_source_field:itemMap.get(id).price_source_field,price_conversion:itemMap.get(id).price_conversion,fx_reference:itemMap.get(id).currency==='CNY'?null:fxReference,price_status:itemMap.get(id).display_price_status};$('choice-title').textContent=itemMap.get(id).title;$('choice-dialog').showModal();event('selection_proposed',pendingChoice);}
 $('confirm-choice').onclick=()=>{if(agentBrowserMode)return;if(!activeSession())return;const choice={...pendingChoice,at:new Date().toISOString(),kind:'preview_preference_selection',price_accepted:false};session.final_selection=choice;event('selection_confirmed',choice);finish('selected');};
 $('no-selection').onclick=()=>{if(agentBrowserMode)return;if(!activeSession())return;session.final_selection={item_id:null,at:new Date().toISOString(),kind:'explicit_no_selection'};event('no_selection');finish('no_selection');};
@@ -330,6 +354,9 @@ window.addEventListener('rs-identity-changed',()=>{
 window.addEventListener('pagehide',()=>{finishScroll();if(session.status==='open')event('page_exit',{page_view_id:pageViewId});});
 if(agentBrowserMode){for(const id of ['new-session','no-selection','confirm-choice','open-records']){$(id).disabled=true;$(id).hidden=true;}document.querySelectorAll('.utility-bar nav,.need-entry').forEach(n=>n.hidden=true);}
 compared = new Set(session.compared || []);
+const restoreKey=agentBrowserMode?'rs_restore_cart:'+currentOwner().slice(6):null;
+const savedCart=restoreKey&&sessionStorage.getItem(restoreKey);
+if(savedCart)session.cart=JSON.parse(savedCart);
 const restoreIds = [...new Set([...(session.cart || []), ...compared])];
 if(restoreIds.some(id=>!itemMap.has(id))){
  try{await humanLoader.restore(restoreIds);}
@@ -345,7 +372,7 @@ if(lockedPlan&&session.status==='open'){
  }
 }
 if(session.final_selection?.item_id)await humanLoader.restore([session.final_selection.item_id]);
-cart=new Set(session.cart||[]);if(['selected','no_selection'].includes(session.status)){renderSceneTabs();renderGroups();showOutcome(session.status);}else render();
+cart=new Set(session.cart||[]);if(savedCart){save();sessionStorage.removeItem(restoreKey);}if(['selected','no_selection'].includes(session.status)){renderSceneTabs();renderGroups();showOutcome(session.status);}else render();
 
 stopPresence=window.rsStartPresence?.(event,()=>session?.status==='open',()=>({surface:document.querySelector('dialog[open]')?.id||'catalog',item_id:document.querySelector('#detail-dialog[open]')?currentItem:null,page_view_id:pageViewId}));
 

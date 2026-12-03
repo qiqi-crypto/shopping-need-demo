@@ -102,11 +102,10 @@
   $('task-title').textContent='第 '+(a.task_count+1)+' 件想买什么？';
   $('budget-summary').hidden=!a.task_count;
   $('history-box').hidden=!a.task_count;$('finish-box').hidden=!a.task_count;
-  $('budget-total').textContent=money(a.budget);$('budget-spent').textContent=money(a.spent||0);
+  $('budget-total').textContent=money(a.budget);$('budget-spent').textContent=a.remaining===null?'部分价格待确认':money(a.spent||0);
   $('budget-remaining').textContent=a.remaining===null?'部分价格待确认':money(a.remaining);
   $('task-count').textContent='（'+a.task_count+' / 8）';
-  const taskNodes=(a.tasks||[]).map(t=>{const box=document.createElement('div');box.className='task';const title=document.createElement('strong');title.textContent='第 '+t.round_index+' 件 · '+t.need;const info=document.createElement('p');info.textContent=(t.arm==='agent_browser'?'购物助手':'自己搜索')+' · '+(!t.completed_at?'进行中':t.selection_status==='no_selection'?'这次没有选择商品':t.displayed_price==null?'已选择商品':'已选择商品 · '+money(t.displayed_price));box.append(title,info);return box;});
-  $('tasks').replaceChildren(...taskNodes);if(!taskNodes.length)$('tasks').textContent='还没有完成购物需求。';
+  if(!window.rsOrders.render($('tasks'),a.tasks||[],a.budget))$('tasks').textContent='还没有完成购物需求。';
   const balanced=a.allocation_rule==='balanced8_v1',counts=a.mode_counts||{},self=counts.self_browser||0,agent=counts.agent_browser||0;
   $('mode-hint').textContent=balanced?'本件开始后，完成当前需求才能为下一件重新选择方式。某种方式使用 5 次后，请使用另一种方式完成余下需求。':'本件开始后，完成当前需求才能为下一件重新选择方式。';
   $('mode-counts').textContent=balanced?'自己搜索 '+self+' 次 · 购物助手 '+agent+' 次；两种方式各至少 3 次。':'你之前开始的体验仍按原规则进行：完成 5 至 8 个需求。';

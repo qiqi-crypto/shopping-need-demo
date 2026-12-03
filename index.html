@@ -46,7 +46,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
   <section id="orders" class="panel body" style="margin:0 auto 24px;max-width:820px" hidden>
     <h2>我的订单</h2><p id="order-status" role="status"></p><ol id="chosen-orders"></ol>
     <section id="reported-orders" hidden><h3>我之前填写的购买记录</h3><ul id="reported-list"></ul></section>
-    <a id="home-shopping-history" href="history.html">查看浏览、比较和最终选择 →</a>
+    
     <p id="saved-plan-note" class="hint" hidden></p>
     <div class="return-actions"><button class="primary" id="resume-plan" type="button" hidden>继续购物</button><button class="secondary" id="retry-orders" type="button" hidden>重新读取</button></div>
   </section>
@@ -86,7 +86,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
     </div>
   </div>
 </main>
-<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="study-scenes.js?v=sports1"></script>
+<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="order-summary.js?v=orders1"></script><script src="study-scenes.js?v=sports1"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -181,23 +181,25 @@ async function showSavedPlan(){
  $('order-status').textContent='正在读取订单…';
  const line=(parent,text)=>{const li=document.createElement('li');li.textContent=text;parent.append(li);};
  await Promise.all([
-  window.rsIdentity.request('/api/participant/history').then(({sessions})=>{
+  window.rsIdentity.request('/api/participant/study').then(async a=>{
    if(!current())return;
-   const choices=new Map();
-   for(const s of sessions){
-    if(!['self_browser','participant_confirmation'].includes(s.mode)||!s.selection)continue;
-    choices.set(s.task_group||s.session_id,s);
+   if(Array.isArray(a.tasks)){
+    window.rsOrders.render($('chosen-orders'),a.tasks,a.budget);
+    const money=window.rsOrders.amount;
+    $('order-status').textContent='计划预算 '+money(a.budget)+'　·　累计模拟花费 '+money(a.remaining==null?null:a.spent)+'　·　剩余 '+money(a.remaining);
+    if(!$('chosen-orders').childElementCount)line($('chosen-orders'),'完成第一件商品的挑选后，订单会出现在这里。');
+   }else{
+    const {sessions}=await window.rsIdentity.request('/api/participant/history');
+    if(!current())return;
+    const choices=new Map();
+    for(const s of sessions){
+     if(['self_browser','participant_confirmation'].includes(s.mode)&&s.selection?.item_id)choices.set(s.task_group||s.session_id,s);
+    }
+    for(const s of [...choices.values()].reverse()){
+     line($('chosen-orders'),[s.need,s.item_title||s.selection.item_id,'模拟花费 '+window.rsOrders.amount(s.selection.displayed_price),'预算未记录'].filter(Boolean).join(' · '));
+    }
+    $('order-status').textContent=choices.size?'以前选购的商品':'还没有已完成的订单。';
    }
-   for(const s of [...choices.values()].reverse()){
-    if(!s.selection.item_id)continue;
-    const amount=s.selection.displayed_price,currency=s.selection.displayed_currency||s.selection.currency;
-    const value=Number.isFinite(amount)?[currency,amount].filter(x=>x!=null).join(' '):'';
-    line($('chosen-orders'),[s.started_at?.slice(0,10),s.need,s.item_title||s.selection.item_id,value].filter(Boolean).join(' · '));
-   }
-   $('order-status').textContent=$('chosen-orders').childElementCount?'你在这里最终选定的商品，最近的在最上面。':'你还没有在这里最终选定商品。以前比较过的商品可以在购物历史中查看。';
-  }).catch(()=>{if(current()){$('order-status').textContent='暂时没有读到订单，请重新读取。';$('retry-orders').hidden=false;}}),
-  window.rsIdentity.request('/api/participant/study').then(a=>{
-   if(!current())return;
    const c=a.context||{};
    for(const item of c.reportedHistory||c.confirmedNeed?.reportedHistory||[]){
     line($('reported-list'),[item.name||item.reference,item.brand].filter(Boolean).join(' · '));
@@ -207,7 +209,7 @@ async function showSavedPlan(){
    $('resume-plan').hidden=false;$('layout').hidden=!a.completed;
    $('saved-plan-note').textContent=a.arm?'上次的挑选已保留。准备好后，可以接着挑。':'';
    $('saved-plan-note').hidden=!a.arm;
-  }).catch(e=>{if(!current())return;if(e.status===404)$('layout').hidden=false;else{$('saved-plan-note').textContent='暂时无法读取购物进度。';$('saved-plan-note').hidden=false;$('retry-orders').hidden=false;}})
+  }).catch(e=>{if(!current())return;if(e.status===404){$('layout').hidden=false;$('order-status').textContent='还没有购物计划。';}else{$('order-status').textContent='暂时无法读取订单。';$('saved-plan-note').textContent='暂时无法读取购物进度。';$('saved-plan-note').hidden=false;$('retry-orders').hidden=false;}})
  ]);
 }
 $('retry-orders').onclick=showSavedPlan;

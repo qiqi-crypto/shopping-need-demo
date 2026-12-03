@@ -74,9 +74,9 @@
   card.hidden=!v||!a.task_count||v.phase==='finished';
   if(card.hidden)return;
   const waiting=v.phase==='waiting',due=v.phase==='due';
-  $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 件';
-  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回访。逾期也可以继续。':
-    due?'这次可以再完成 1–3 件，沿用上次的预算和购物记录。':'你可以今天结束，也可以继续挑选。每次最多完成 3 件。';
+  $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 个需求';
+  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 打开原网址继续。请保存回访码，换设备时用用户名或邮箱和回访码登录。逾期也可以继续。':
+    due?'打开下方表单写下新需求。本次最多完成 '+Math.min(3,8-a.task_count)+' 个，沿用上次的剩余预算。':'可以点「今天先到这里」保存进度，也可以继续完成最多 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
   $('end-visit').hidden=v.phase!=='open';
   if(waiting)$('task-form').hidden=true;
  }

@@ -41,13 +41,12 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 
 </header>
 <main class="wrap">
-  <div class="intro"><h1>你接下来想买什么？</h1><p>选一个贴近你生活的场景，接下来几周分几次挑选需要的东西。这里是模拟购物，无需付款。</p></div>
+  <div class="intro"><h1>分几次完成你的购物计划</h1><p>共 8 个不同需求，每次完成 1–3 个。每个需求最多选 1 件，也可以一件都不选。这里是模拟购物，无需付款。</p></div>
   <p><button class="secondary" id="return-visit" type="button">我来回访，查看以前的订单</button></p>
   <section id="orders" class="panel body" style="margin:0 auto 24px;max-width:820px" hidden>
-    <h2>我的订单</h2><p id="order-status" role="status"></p><ol id="chosen-orders"></ol>
+    <h2>我的订单</h2><p id="order-status" role="status"></p><p id="saved-plan-note" class="hint" hidden></p><ol id="chosen-orders"></ol>
     <section id="reported-orders" hidden><h3>我之前填写的购买记录</h3><ul id="reported-list"></ul></section>
     
-    <p id="saved-plan-note" class="hint" hidden></p>
     <div class="return-actions"><button class="primary" id="resume-plan" type="button" hidden>继续购物</button><button class="secondary" id="retry-orders" type="button" hidden>重新读取</button></div>
   </section>
   <div class="layout participant" id="layout">
@@ -55,9 +54,10 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
       <ol class="progress" aria-label="填写进度"><li><span>1</span>生活场景</li><li><span>2</span>买过什么</li><li><span>3</span>开始挑选</li></ol>
       <div class="body">
         <section id="step-life" aria-labelledby="title-life">
-          <div class="step-label">01 / 场景与预算</div><h2 id="title-life" tabindex="-1">这次体验要做什么？</h2>
-          <p>先选场景和总预算，再写下最近买过的 5 件商品。之后，每件想买的东西都由你决定自己找，还是请助手帮忙找。</p>
-          <p>每次挑 1–3 件，隔 3–7 天回来继续。8 个需求共用一份预算，两种方式各体验至少 3 次。遇到不合适的商品，可以这次不选。</p>
+          <div class="step-label">01 / 场景与预算</div><h2 id="title-life" tabindex="-1">第一次来，怎么开始？</h2>
+          <p>今天先选一个生活场景，定下整个计划的预算，再描述最近买过的 5 件商品。这 5 件只用来了解你的喜好，不占 8 个需求的名额。</p>
+          <p>接着提出第一个需求，选自己搜索或请助手找。每个需求开始时都选一次，整个计划两种方式各用至少 3 次。完成 1 或 2 个需求后可点「今天先到这里」；完成第 3 个就结束本次访问。即使没有选中商品，也算完成一个需求。</p>
+          <p><strong>下次怎么回来？</strong> 本次结束后，请在第 3–7 天打开原网址。保存你的用户名或邮箱和回访码，换设备也能接着挑。超过 7 天仍可回来；填写邮箱并同意提醒后，研究团队可发邮件提醒。</p>
           <h3>选择一个生活场景</h3>
           <div class="life-grid" id="life-grid" aria-label="选择本次购物场景"></div>
           <div class="field"><label for="plan-budget">你为整个购物计划预留多少元？</label>
@@ -209,8 +209,20 @@ async function showSavedPlan(){
    $('reported-orders').hidden=!$('reported-list').childElementCount;
    $('resume-plan').textContent=a.completed?'查看上次完成码':a.arm?'继续上次未完成的挑选':'查看购物计划';
    $('resume-plan').hidden=false;$('layout').hidden=!a.completed;
-   $('saved-plan-note').textContent=a.arm?'上次的挑选已保留。准备好后，可以接着挑。':'';
-   $('saved-plan-note').hidden=!a.arm;
+   const v=a.visit;
+   let next=a.arm?'上次还有一个需求没有完成，可以接着挑。':'';
+   if(a.completed)next='购物计划已完成，可以查看完成码。';
+   else if(!a.arm&&v){
+    const remaining=Math.max(0,8-a.task_count);
+    if(v.phase==='waiting'){
+     const date=iso=>new Date(iso).toLocaleString('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+     next='本次访问已结束。请在 '+date(v.opens_at)+' 至 '+date(v.target_by)+' 回来，还剩 '+remaining+' 个需求。超过这个时间也可以继续。';
+    }else if(v.phase==='due')next='现在可以回访了。打开购物计划，提出一个新需求。本次最多完成 '+Math.min(3,remaining)+' 个。';
+    else if(v.phase==='finished')next='8 个需求已完成。打开购物计划领取完成码。';
+    else if(v.count>0)next='本次已完成 '+v.count+' 个需求。你可以结束本次访问，或继续完成最多 '+Math.min(3-v.count,remaining)+' 个。';
+   }
+   $('saved-plan-note').textContent=next;
+   $('saved-plan-note').hidden=!next;
   }).catch(e=>{if(!current())return;if(e.status===404){$('layout').hidden=false;$('order-status').textContent='还没有购物计划。';}else{$('order-status').textContent='暂时无法读取订单。';$('saved-plan-note').textContent='暂时无法读取购物进度。';$('saved-plan-note').hidden=false;$('retry-orders').hidden=false;}})
  ]);
 }

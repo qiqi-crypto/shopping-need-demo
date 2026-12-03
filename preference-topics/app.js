@@ -41,9 +41,16 @@ function evaluationLegacy(){let arm=state.order[state.round];$('phase-label').te
 function comparison(){ $('phase-label').textContent='比较两种方式';$('progress').textContent='4 / 4';$('app').innerHTML=`<h1>你更喜欢哪一种？</h1><p>两轮都围绕“${esc(state.question)}”。</p><form id="compare">${[['preferred','总体来说，你更喜欢哪一种？'],['fit','哪一种更符合你的需求？'],['ease','哪一种让你觉得更省力？']].map(([n,q])=>`<fieldset><legend>${q}</legend><div class="scale">${[['human','自己查找'],['ai','AI 帮助'],['same','差不多']].map(([v,t])=>`<label><input type="radio" name="${n}" value="${v}" required>${t}</label>`).join('')}</div></fieldset>`).join('')}<label for="reason">还有什么想说的？（可选）</label><textarea id="reason" maxlength="500"></textarea><div class="actions"><button class="primary" type="submit">提交</button></div></form>`;$('compare').onsubmit=async e=>{e.preventDefault();if(busy)return;let f=new FormData(e.target);state.comparison={preferred:f.get('preferred'),fit:f.get('fit'),ease:f.get('ease'),reason:$('reason').value.trim()};state.completed_at=state.completed_at||new Date().toISOString();save();busy=true;let btn=e.target.querySelector('button');btn.disabled=true;msg('正在保存…');try{await recorder.flush();let submission=await post('/api/preference/results',{schema:'preference-study-v1',study:state.study,engineering_test:new URLSearchParams(location.search).get('engineering_test')==='1',participant_id:state.participant_id,instrument_version:state.instrument_version||'legacy',topic:state.topic,question:state.question,snapshot_id:state.snapshot_id,snapshot_at:state.snapshot_at,snapshot_digest:state.snapshot_digest||null,source_pages:state.page_count||null,order:state.order,round_answers:state.answers,comparison:state.comparison,ai_answer_mode:state.ai?.answer_mode||'unknown',ai_selected_count:state.ai?.retrieved_count??null,ai_model_context_count:state.ai?.model_context_count??null,completed_at:state.completed_at});if(!/^W[0-9A-F]{32}$/.test(submission.completion_code||''))throw Error('完成码暂未生成，请重试');state.receipt=submission.completion_code;state.phase='done';save();msg('');render()}catch(err){msg('未提交成功：'+err.message+' 你的回答仍保存在当前浏览器，可重试。')}finally{busy=false;btn.disabled=false}}}
 // The following experiment-only adapter is enabled only in this isolated copy.
 let qoviaPage=1,qoviaQuery='',qoviaBusy=false;
+const commonQuestions=[
+ '这件事发生了什么？',
+ '大家对这件事有什么看法？',
+ '巴基斯坦航天员的任务是什么？'
+];
+const normalizeQuestion=question=>String(question??'').normalize('NFKC').trim().replace(/\s+/g,' ').replace(/[\s?？!！。．.]+$/,'');
+const isCommonQuestion=question=>commonQuestions.some(preset=>normalizeQuestion(preset)===normalizeQuestion(question));
 function setup(){
  $('phase-label').textContent='确定话题';$('progress').textContent='1 / 4';
- $('app').innerHTML=`<h1>你想了解什么？</h1><p>两轮使用同一批已保存的历史资料。你的操作和选择会保存用于研究。</p><div class="banner"><strong>神舟二十四号发射与中国空间站首位外籍航天员</strong></div><input id="topic" type="hidden" value="神舟二十四号发射与中国空间站首位外籍航天员"><label for="question">你具体想知道什么？</label><textarea id="question" maxlength="300" placeholder="例如：这件事发生了什么？有哪些不同的说法？">${esc(state.question||'')}</textarea><p class="help">也可以选择一个想了解的问题</p><div class="topics" id="common-questions"><button type="button" class="topic" data-question="这件事发生了什么？">这件事发生了什么？</button><button type="button" class="topic" data-question="大家对这件事有什么看法？">大家对这件事有什么看法？</button><button type="button" class="topic" data-question="巴基斯坦航天员的任务是什么？">巴基斯坦航天员的任务是什么？</button></div><div class="actions"><button id="begin" class="primary">开始查找</button></div>`;
+ $('app').innerHTML=`<h1>你想了解什么？</h1><p>两轮使用同一批已保存的历史资料。你的操作和选择会保存用于研究。</p><div class="banner"><strong>神舟二十四号发射与中国空间站首位外籍航天员</strong></div><input id="topic" type="hidden" value="神舟二十四号发射与中国空间站首位外籍航天员"><label for="question">你具体想知道什么？</label><textarea id="question" maxlength="300" placeholder="例如：这件事发生了什么？有哪些不同的说法？">${esc(state.question||'')}</textarea><p class="help">也可以选择一个想了解的问题</p><div class="topics" id="common-questions">${commonQuestions.map(question=>`<button type="button" class="topic" data-question="${esc(question)}">${esc(question)}</button>`).join('')}</div><div class="actions"><button id="begin" class="primary">开始查找</button></div>`;
  $('common-questions').addEventListener('click',event=>{const option=event.target.closest('[data-question]');if(option)$('question').value=option.dataset.question});
  buttons('begin',begin);
 }
@@ -74,18 +81,27 @@ async function qoviaSearch(){
 }
 function round(){
  const arm=state.order[state.round];
+ const prepared=isCommonQuestion(state.question);
  const label=`第 ${state.round+1} 轮`;
  $('phase-label').textContent=credamoRound?`${label} · ${methodName(arm)}`:label;$('progress').textContent=`${state.round+2} / 4`;
- $('app').innerHTML=`<h1>${arm==='human'?'自己查找信息':'AI 帮你整理'}</h1><p>两轮使用同一个历史资料库。</p><div class="banner"><strong>${esc(state.topic)}</strong><br>${esc(state.question)}</div>${arm==='human'?`<div class="bar"><input type="text" id="filter" placeholder="在历史帖子中搜索"><button id="filter-button">搜索</button></div><p class="help">共 ${state.corpus_total} 条资料，仅展示微博配文；可输入关键词筛选，也可以浏览。</p><div id="sources"></div><div class="actions"><button id="qovia-prev">上一页</button><span id="qovia-page-info"></span><button id="qovia-next">下一页</button></div>`:`<p class="help">AI 会从资料库中挑选微博并整理，请查看引用。</p><button id="get-ai" class="primary">${state.ai?'重新生成摘要':'生成摘要'}</button><p id="ai-status" class="ai-status" role="status" aria-live="polite"></p><div id="ai-result"></div>`}<div class="actions"><button id="to-eval" class="primary" ${arm==='ai'&&!state.ai?'disabled':''}>${credamoRound?'完成本轮':'完成本轮，填写体验'}</button></div>`;
+ $('app').innerHTML=`<h1>${arm==='human'?'自己查找信息':'AI 帮你整理'}</h1><p>两轮使用同一个历史资料库。</p><div class="banner"><strong>${esc(state.topic)}</strong><br>${esc(state.question)}</div>${arm==='human'?`<div class="bar"><input type="text" id="filter" placeholder="在历史帖子中搜索"><button id="filter-button">搜索</button></div><p class="help">共 ${state.corpus_total} 条资料，仅展示微博配文；可输入关键词筛选，也可以浏览。</p><div id="sources"></div><div class="actions"><button id="qovia-prev">上一页</button><span id="qovia-page-info"></span><button id="qovia-next">下一页</button></div>`:`<p class="help">AI 会从资料库中挑选微博并整理，请查看引用。</p><button id="get-ai" class="primary">${state.ai?'重新生成摘要':prepared?'加载整理结果':'生成摘要'}</button><p id="ai-status" class="ai-status" role="status" aria-live="polite"></p><div id="ai-result"></div>`}<div class="actions"><button id="to-eval" class="primary" ${arm==='ai'&&!state.ai?'disabled':''}>${credamoRound?'完成本轮':'完成本轮，填写体验'}</button></div>`;
  if(arm==='human'){
   qoviaPage=1;qoviaQuery='';$('filter-button').onclick=()=>{qoviaPage=1;qoviaQuery=$('filter').value.trim();qoviaSearch()};
   $('filter').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('filter-button').click()}});
   $('qovia-prev').onclick=()=>{if(!qoviaBusy&&qoviaPage>1){qoviaPage--;qoviaSearch()}};$('qovia-next').onclick=()=>{if(!qoviaBusy){qoviaPage++;qoviaSearch()}};qoviaSearch();
- }else{$('get-ai').onclick=generate;if(state.ai)showAI();if(state.ai_job)generate()}
+ }else{
+  const button=$('get-ai');
+  button.onclick=generate;
+  if(state.ai)showAI();
+  if(state.ai_job||(!state.ai&&state.qovia_endpoint&&prepared)){
+   // Let the current render finish and release its busy flag first.
+   queueMicrotask(()=>{if($('get-ai')===button)void generate()});
+  }
+ }
  $('to-eval').onclick=credamoRound?finishCredamoRound:()=>{state.phase='evaluation';save();render()};
 }
 async function generate(){
- if(busy)return;busy=true;$('get-ai').disabled=true;$('to-eval').disabled=true;msg('');$('ai-status').textContent='正在准备整理资料…';
+ if(busy)return;busy=true;$('get-ai').disabled=true;$('to-eval').disabled=true;msg('');$('ai-status').textContent=isCommonQuestion(state.question)?'正在载入整理结果…':'正在准备整理资料…';
  try{
   // Sessions started before the parallel service keep using the original
   // synchronous endpoint and original corpus. New sessions pin the new origin.

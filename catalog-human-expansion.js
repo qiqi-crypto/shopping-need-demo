@@ -362,9 +362,9 @@ if(restoreIds.some(id=>!itemMap.has(id))){
  try{await humanLoader.restore(restoreIds);}
  catch(e){toast('购物车商品暂时无法加载，请刷新重试。');return;}
 }
-// Start self-directed visits with the participant's own confirmed task.
-if(lockedPlan&&session.status==='open'){
- const words=agentBrowserMode?JSON.parse(sessionStorage.getItem('rs_agent_need:'+currentOwner().slice(6))||'null'):window.rsStudyAssignment?.context?.confirmedNeed?.currentWords;
+// Only the delegated browser receives a starting query and budget.
+if(lockedPlan&&agentBrowserMode&&session.status==='open'){
+ const words=JSON.parse(sessionStorage.getItem('rs_agent_need:'+currentOwner().slice(6))||'null');
  if(words?.want&&humanManifest.global_count){
   searchScope='all';query=words.want;$('query').value=query;
   const cap=String(words.budget||'').trim().match(/^(?:[¥￥]\s*)?(\d+(?:\.\d{1,2})?)\s*元?(?:以内|以下)?$/);

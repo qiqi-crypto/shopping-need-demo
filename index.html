@@ -74,9 +74,9 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
           <div id="history-manual-panel">
           <div id="history-list" class="history-list" aria-live="polite"></div>
           <form id="history-form" novalidate>
-            <div class="history-editor"><div class="field"><label for="past-item">商品名称 <span class="optional">可与链接任选一项填写</span></label><input id="past-item" type="text" maxlength="250" placeholder="填写你实际买过的商品"></div>
-            <div class="field"><label for="past-reference">商品链接 <span class="optional">可选，来自任意购物平台</span></label><input id="past-reference" type="url" inputmode="url" maxlength="2048" placeholder="粘贴商品页面链接，例如 https://…"><p class="hint">请提供商品页面链接，不要填写包含姓名、地址或订单信息的链接。</p></div>
-            <div class="field"><label for="past-brand">品牌 / 型号 <span class="optional">记得的话再填</span></label><input id="past-brand" maxlength="150" placeholder="例如：品牌或型号"></div><p id="history-error" class="error" role="alert" hidden></p><div class="actions history-actions"><button type="button" class="ghost" id="history-cancel">清空这件</button><button class="secondary" id="history-save" type="submit">记下这件</button></div></div>
+            <div class="history-editor"><div class="field"><label for="past-item">你买过什么？</label><input id="past-item" maxlength="250" placeholder="例如：白色、1.5 升的不锈钢电热水壶"></div>
+            <div class="field"><label for="past-brand">品牌或型号（选填）</label><input id="past-brand" maxlength="150"></div>
+            <details><summary>调整查找关键词</summary><label for="match-query">商品名称或型号</label><input id="match-query" maxlength="250" placeholder="例如：电热水壶"></details><button type="button" class="ghost" id="match-search">找相符的商品</button><p id="match-status" role="status"></p><div id="match-output"></div><p id="history-error" class="error" role="alert" hidden></p><div class="actions history-actions"><button type="button" class="ghost" id="history-cancel">清空这件</button><button class="secondary" id="history-save" type="submit">记下这件</button></div></div>
           </form>
           <p class="hint" id="history-count">请按从近到远的顺序，填写至少 5 件买过的商品。</p></div>
           <div class="actions"><button class="secondary" id="history-back">← 换个场景</button><button class="primary" id="history-next">继续，填写第一件需求 →</button></div>
@@ -86,7 +86,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
     </div>
   </div>
 </main>
-<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="order-summary.js?v=orders1"></script><script src="study-scenes.js?v=sports1"></script>
+<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="human-catalog-loader.js?v=history1"></script><script src="history-match.js?v=1"></script><script src="order-summary.js?v=orders1"></script><script src="study-scenes.js?v=sports1"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -114,26 +114,28 @@ function renderLife(){
 }
 function historyDraft(){
  const old=pastItems.find(x=>x.id===historyEditId);
- return {name:$('past-item').value.trim(),brand:$('past-brand').value.trim(),bought:old?.bought||'self',used:old?.used||'unknown',orderState:old?.orderState||'unknown',rating:'unknown',reason:old?.reason||'',approximateTime:old?.approximateTime||'',repeat:old?.repeat||'unknown',recipient:old?.recipient||'unknown',reference:$('past-reference').value.trim()};
+ return {name:$('past-item').value.trim(),brand:$('past-brand').value.trim(),bought:old?.bought||'self',used:old?.used||'unknown',orderState:old?.orderState||'unknown',rating:'unknown',reason:old?.reason||'',approximateTime:old?.approximateTime||'',repeat:old?.repeat||'unknown',recipient:old?.recipient||'unknown',reference:old?.reference||'',productMatch:window.historyMatch.get()};
 }
-function historyDirty(){return Boolean(historyEditId||$('past-item').value.trim()||$('past-brand').value.trim()||$('past-reference').value.trim());}
-function resetHistoryEditor(){historyEditId=null;$('history-form').reset();$('history-error').hidden=true;$('history-save').textContent='记下这件';$('history-cancel').textContent='清空这件';}
+function historyDirty(){return Boolean(historyEditId||$('past-item').value.trim()||$('past-brand').value.trim());}
+function resetHistoryEditor(){historyEditId=null;window.historyMatch.clear();$('history-form').reset();$('history-error').hidden=true;$('history-save').textContent='记下这件';$('history-cancel').textContent='清空这件';}
 function saveHistory(){
  const d=historyDraft();let error='';
- if(!d.name&&!d.reference)error='请填写商品名称或商品链接。';
+ if(!d.name&&!d.reference)error='请描述你买过的商品。';
  if(d.reference){try{const u=new URL(d.reference);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error();}catch{error='请输入完整的商品链接，以 http:// 或 https:// 开头。';}}
  if(error){$('history-error').textContent=error;$('history-error').hidden=false;return false;}
  const old=pastItems.find(x=>x.id===historyEditId);
- const item={...d,id:historyEditId||'history-'+historyNextId++,context:old?old.context:lifeContext(),reportedAt:NOW(),provenance:'self_report',verification:'unverified',catalogItemId:null,matchStatus:'unmatched',historicalCandidates:null,historicalExposure:null,decisionSource:'unknown'};
+ const item={...d,id:historyEditId||'history-'+historyNextId++,context:old?old.context:lifeContext(),reportedAt:NOW(),provenance:'self_report',verification:'self_report',catalogItemId:d.productMatch?.kind==='exact'?d.productMatch.itemId:null,matchStatus:d.productMatch?.kind||'unmatched',historicalCandidates:null,historicalExposure:null,decisionSource:'unknown'};
  if(historyEditId)pastItems=pastItems.map(x=>x.id===historyEditId?item:x);else pastItems.push(item);
  resetHistoryEditor();renderHistory();return true;
 }
 function renderHistory(){
- $('history-context').textContent='请提供最近买过的商品。每件填写商品名称或商品链接即可，不限购物平台和本次场景。';
+ $('history-context').textContent='请提供最近买过的商品。每件用自己的话描述即可，也可以从商品库确认同款或相似之处。以前买过的商品不计入本次预算。';
  $('history-count').textContent='已填写 '+pastItems.length+' 件 · 请按从近到远填写至少 5 件。';
  $('history-list').replaceChildren(...pastItems.map(item=>{const box=document.createElement('div');box.className='past-card';box.innerHTML='<div class="past-title"><strong>'+esc(item.name||'已提供商品链接')+'</strong><span>'+esc(item.brand||'')+'</span></div>'+(item.reference?'<p>'+esc(item.reference)+'</p>':'');
+ const match=item.productMatch;
+ if(match){const note=document.createElement('p');note.textContent=match.kind==='exact'?'已确认同款 · '+match.title:match.kind==='similar'?'已确认相似之处 · '+match.shared:'保留原始描述';box.append(note);}
  const actions=document.createElement('div');actions.className='past-actions';
- const edit=document.createElement('button');edit.type='button';edit.className='ghost';edit.textContent='修改';edit.addEventListener('click',()=>{if(historyDirty()&&!saveHistory())return;historyEditId=item.id;$('past-item').value=item.name;$('past-brand').value=item.brand||'';$('past-reference').value=item.reference||'';$('history-save').textContent='保存修改';$('history-cancel').textContent='取消修改';$('past-item').focus();});
+ const edit=document.createElement('button');edit.type='button';edit.className='ghost';edit.textContent='修改';edit.addEventListener('click',()=>{if(historyDirty()&&!saveHistory())return;historyEditId=item.id;$('past-item').value=item.name;$('past-brand').value=item.brand||'';window.historyMatch.restore(item.productMatch);$('history-save').textContent='保存修改';$('history-cancel').textContent='取消修改';$('past-item').focus();});
  const remove=document.createElement('button');remove.type='button';remove.className='ghost';remove.textContent='移除';remove.addEventListener('click',()=>{pastItems=pastItems.filter(x=>x.id!==item.id);if(historyEditId===item.id)resetHistoryEditor();renderHistory();});
  actions.append(edit,remove);box.append(actions);return box;}));
 

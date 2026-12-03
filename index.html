@@ -32,6 +32,13 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 .life-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.life-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:20px}.life-card[aria-pressed=true]{padding:19px}.life-card strong{font-size:21px}.life-card .situation{font-size:15px;font-weight:400;line-height:1.65;color:#5b524d}.life-card .scene-examples{font-size:13px;color:#74665f}.return-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}@media(max-width:620px){.life-grid{grid-template-columns:1fr}}
   .study-steps{margin:8px 0 24px;padding-left:1.5em}.study-steps li{padding-left:4px;margin:7px 0}.study-steps li::marker{color:#a74311;font-weight:700}.plan-amount{max-width:330px}
   .choice-grid>button[aria-pressed=true]{background:var(--soft);border:2px solid var(--green);font-weight:700}
+#orders{border-top:4px solid var(--green);scroll-margin-top:12px}
+#orders-title{font-size:clamp(26px,4vw,34px);margin:0 0 10px}
+#chosen-orders{padding:0;list-style:none}
+#chosen-orders .task{padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#chosen-orders .task p{margin:5px 0}
+#chosen-orders .task strong{font-size:18px}
+#reported-orders{margin:16px 0}
 </style>
 
 <style>#demo-switch,#route-card,#route-intro,#demo-switch-help~details,#step-6>.field,#step-6>.notice,#step-6>.actions,#view-toggle{display:none!important}</style><link rel="stylesheet" href="participant.css?v=history4"></head>
@@ -41,14 +48,14 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 
 </header>
 <main class="wrap">
-  <div class="intro"><h1>分几次完成你的购物计划</h1><p>共 8 个不同需求，每次完成 1–3 个。每个需求最多选 1 件，也可以一件都不选。这里是模拟购物，无需付款。</p></div>
-  <p><button class="secondary" id="return-visit" type="button">我来回访，查看以前的订单</button></p>
+  <div id="first-visit-intro" class="intro"><h1>分几次完成你的购物计划</h1><p>共 8 个不同需求，每次完成 1–3 个。每个需求最多选 1 件，也可以一件都不选。这里是模拟购物，无需付款。</p></div>
   <section id="orders" class="panel body" style="margin:0 auto 24px;max-width:820px" hidden>
-    <h2>我的订单</h2><p id="order-status" role="status"></p><p id="saved-plan-note" class="hint" hidden></p><ol id="chosen-orders"></ol>
-    <section id="reported-orders" hidden><h3>我之前填写的购买记录</h3><ul id="reported-list"></ul></section>
+    <h1 id="orders-title" tabindex="-1">我的购物订单</h1><p id="order-status" role="status"></p><p id="saved-plan-note" class="hint" hidden></p><ol id="chosen-orders"></ol>
+    <details id="reported-orders" hidden><summary>我入组时填写的购买记录</summary><ul id="reported-list"></ul></details>
     
     <div class="return-actions"><button class="primary" id="resume-plan" type="button" hidden>继续购物</button><button class="secondary" id="retry-orders" type="button" hidden>重新读取</button></div>
   </section>
+  <p><button class="secondary" id="return-visit" type="button">我来回访，查看以前的订单</button></p>
   <div class="layout participant" id="layout">
     <div class="panel">
       <ol class="progress" aria-label="填写进度"><li><span>1</span>生活场景</li><li><span>2</span>买过什么</li><li><span>3</span>开始挑选</li></ol>
@@ -172,15 +179,17 @@ $('life-next').onclick=()=>{
 $('return-visit').onclick=()=>$('identity-connect').click();
 $('resume-plan').onclick=()=>location.href='moving.html?resume=1';
 let loadNumber=0;
-async function showSavedPlan(){
+async function showSavedPlan(event){
  const load=++loadNumber,owner=window.rsIdentity.get()?.participant_id;
  const current=()=>load===loadNumber&&owner===window.rsIdentity.get()?.participant_id;
+ $('first-visit-intro').hidden=!!owner;$('reported-orders').open=false;
  $('orders').hidden=!owner;$('resume-plan').hidden=true;$('saved-plan-note').hidden=true;
  $('reported-orders').hidden=true;$('reported-list').replaceChildren();$('chosen-orders').replaceChildren();
  $('retry-orders').hidden=true;$('life-next').disabled=false;$('layout').hidden=!!owner;
  $('return-visit').textContent=owner?'回访码与账号设置':'我来回访，查看以前的订单';
  if(!owner)return;
- $('order-status').textContent='正在读取订单…';
+ $('order-status').textContent='正在读取你的购物订单…';
+ if(event?.type==='rs-identity-changed'||location.hash==='#orders')requestAnimationFrame(()=>{if(current()&&!document.querySelector('dialog[open]')){ $('orders-title').focus({preventScroll:true});$('orders').scrollIntoView({block:'start'}); }});
  const line=(parent,text)=>{const li=document.createElement('li');li.textContent=text;parent.append(li);};
  await Promise.all([
   window.rsIdentity.request('/api/participant/study').then(async a=>{
@@ -223,7 +232,7 @@ async function showSavedPlan(){
    }
    $('saved-plan-note').textContent=next;
    $('saved-plan-note').hidden=!next;
-  }).catch(e=>{if(!current())return;if(e.status===404){$('layout').hidden=false;$('order-status').textContent='还没有购物计划。';}else{$('order-status').textContent='暂时无法读取订单。';$('saved-plan-note').textContent='暂时无法读取购物进度。';$('saved-plan-note').hidden=false;$('retry-orders').hidden=false;}})
+  }).catch(e=>{if(!current())return;if(e.status===404){$('first-visit-intro').hidden=false;$('layout').hidden=false;$('order-status').textContent='还没有购物计划。';}else{$('order-status').textContent='暂时无法读取订单。';$('saved-plan-note').textContent='暂时无法读取购物进度。';$('saved-plan-note').hidden=false;$('retry-orders').hidden=false;}})
  ]);
 }
 $('retry-orders').onclick=showSavedPlan;

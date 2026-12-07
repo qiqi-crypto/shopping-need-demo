@@ -54,7 +54,7 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
  function logScroll(){clearTimeout(scrollTimer);scrollTimer=null;if(active?.rendered)record('scroll',{item_id:active.id,surface:'product_detail',scroll_y:Math.round(dialog.scrollTop),viewport_height:dialog.clientHeight});}
  function endView(){
   if(scrollTimer)logScroll();
-  if(active?.rendered)record('back_or_close',{item_id:active.id,surface:'product_detail'});
+  if(active?.rendered)record('back_or_close',{item_id:active.id,surface:'product_detail',entry_source:active.entry_source,elapsed_open_ms:Math.round(performance.now()-active.openedAt)});
   window.rsDetailObserverCleanup?.();active=null;request++;
  }
  dialog.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(logScroll,180);},{passive:true});
@@ -69,7 +69,7 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
  }
  async function open(itemId,fromCart=false){
   if(active)endView();const version=++request;
-  active={id:itemId,rendered:false};
+  active={id:itemId,rendered:false,entry_source:fromCart?'cart':'assistant_panel'};
   $('close-cart-product').textContent=fromCart?'返回购物车':'返回助手';
   $('choose-cart-product').disabled=true;$('cart-product-status').textContent='';
   const body=$('cart-product-body');body.textContent='正在加载商品详情…';
@@ -96,10 +96,10 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
    if(attrs.length){const table=node('table');const tbody=node('tbody');for(const [key,value] of attrs){const row=node('tr');row.append(node('th',key),node('td',value));tbody.append(row);}table.append(tbody);body.append(section('规格与属性',table));}
    const variants=Object.entries(p.variant_options||{});
    if(variants.length){const list=node('ul');for(const [key,value] of variants)list.append(node('li',key+'：'+(Array.isArray(value)?value.join(' / '):String(value))));body.append(section('商品选项',list));}
-   const reviews=node('div');body.append(section('买家评价',reviews));active.rendered=true;
+   const reviews=node('div');body.append(section('买家评价',reviews));active.openedAt=performance.now();active.rendered=true;
    const ctx={available_item_ids:cart.map(x=>x.id),viewport_item_ids:[],positions:cart.map((x,i)=>({item_id:x.id,result_position:i+1}))};
    record('results_rendered',{...ctx,catalog_revision,surface:'cart',item_snapshots:cart.map(x=>({item_id:x.id,title:x.title,displayed_price:x.price,displayed_currency:'CNY'}))});
-   record('item_considered',{item_id:itemId,reason:'detail_open',exposure_context:ctx});
+   record('item_considered',{item_id:itemId,reason:'detail_open',entry_source:active.entry_source,exposure_context:{...ctx,entry_source:active.entry_source}});
    window.mountDetailNavigation(body,view=>{if(version===request&&dialog.open)record('detail_section_view',{item_id:itemId,...view});});
    window.showProductReviews(reviews,itemId);update();
   }catch(e){if(version===request&&dialog.open){body.textContent=e.message;$('choose-cart-product').disabled=true;}}

@@ -81,7 +81,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
           <div id="history-manual-panel">
           <div id="history-list" class="history-list" aria-live="polite"></div>
           <form id="history-form" novalidate>
-            <div class="history-editor"><div class="field"><label for="past-item">你买过什么？</label><input id="past-item" maxlength="250" placeholder="例如：白色、1.5 升的不锈钢电热水壶"></div>
+            <div class="history-editor"><div class="field"><label for="past-item">你买过什么？</label><p class="hint" id="past-item-hint">先写商品名称，再写记得的细节，比如颜色、容量或尺寸、材质，以及当时大约花了多少钱。只写记得的就好。</p><textarea id="past-item" rows="2" maxlength="250" aria-describedby="past-item-hint" placeholder="例如：婴儿奶瓶，240 毫升，透明玻璃，约 120 元"></textarea></div>
             <div class="field"><label for="past-brand">品牌或型号（选填）</label><input id="past-brand" maxlength="150"></div>
             <p id="match-status" role="status"></p><div id="match-output"></div><p id="history-error" class="error" role="alert" hidden></p><div class="actions history-actions"><button type="button" class="ghost" id="history-cancel">清空这件</button><button class="secondary" id="history-save" type="submit">记下这件</button></div></div>
           </form>
@@ -93,7 +93,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
     </div>
   </div>
 </main>
-<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="human-catalog-loader.js?v=history1"></script><script src="history-match.js?v=auto2"></script><script src="order-summary.js?v=orders1"></script><script src="study-scenes.js?v=sports1"></script>
+<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="human-catalog-loader.js?v=history1"></script><script src="history-match.js?v=details3"></script><script src="order-summary.js?v=orders1"></script><script src="study-scenes.js?v=sports1"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);

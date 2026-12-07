@@ -33,9 +33,29 @@
       if(request!==sequence)return;
       controller=new AbortController();
       const query=[description,byId('past-brand').value.trim()].filter(Boolean).join(' ').slice(0,300);
-      const result=await catalog.search({scene:'moving',scope:'all',query,sort:'default',page:1},controller.signal);
+      const priceMatch = description.match(/(?:[¥￥]\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:元|块钱|块))/);
+      const price = priceMatch ? Number(priceMatch[1] || priceMatch[2]) : null;
+      const details = description.replace(priceMatch?.[0] || '', '').split(/[，,、；;。]/).map(s => s.trim()).filter(Boolean);
+      const name = (details[0] || '').replace(/(?:价格|大约|大概|约)$/, '').trim();
+      if (!name) { status.textContent='请补充商品名称。'; return; }
+      const params = {scene:'moving',scope:'all',sort:'default',page:1};
+      const brand = byId('past-brand').value.trim();
+      const specific = [name,...details.slice(1),brand].filter(Boolean).join(' ');
+      const bottle = /^(?:婴儿|宝宝|新生儿)?奶瓶$/.test(name);
+      const terms = [...new Set([specific,name,...(bottle ? ['婴儿奶瓶','宽口径奶瓶'] : [])])];
+      const results = await Promise.all(terms.map(term => catalog.search({...params,query:term},controller.signal)));
+      const items = [...new Map(results.flatMap(result => result.items).map(item => [item.id,item])).values()];
+      const normalize = text => text.toLowerCase().replace(/毫升/g,'ml').replace(/厘米/g,'cm').replace(/\s/g,'');
+      const traits = [...new Set([...details.slice(1),brand,...(description.match(/透明|玻璃|不锈钢|陶瓷|硅胶|塑料|黑色|白色|粉色|蓝色/g) || [])].map(normalize).filter(Boolean))];
+      function score(item) {
+        const text = normalize(item.title + JSON.stringify(item.attributes || {}));
+        const matches = traits.filter(trait => text.includes(trait)).length;
+        const priceDistance = price > 0 ? Math.abs(item.display_price - price) / Math.max(item.display_price,price) : 0;
+        return matches - priceDistance;
+      }
       if(request!==sequence)return;
-      const candidates=result.items.slice(0,3);
+      const relevant = bottle ? items.filter(item => /奶瓶/.test(item.title) && !/加热器|温奶器|暖奶器|消毒器|奶瓶刷|清洁刷|清洗刷|晾干架|清洗剂|奶瓶架|酸奶瓶|酸奶空瓶|奶吧|储奶袋/.test(item.title)) : items;
+      const candidates=relevant.sort((a,b)=>score(b)-score(a)).slice(0,3);
       status.textContent=candidates.length?'请比较款式和规格，选最接近的一件。':'没有搜到候选，可以直接保留描述。';
       const ids=candidates.map(p=>p.id);
       function choose(kind,p,shared=''){
@@ -50,7 +70,8 @@
         const img=document.createElement('img');img.src=p.images[0].src;img.width=80;img.height=80;img.style.objectFit='contain';img.alt='';
         const title=document.createElement('strong');title.textContent=p.title;
         const specs=document.createElement('p');specs.textContent=Object.entries(p.attributes||{}).slice(0,5).map(([k,v])=>k+'：'+[].concat(v).join(' / ')).join('　');
-        card.append(img,title,specs,button('就是这款',()=>choose('exact',p)),button('最接近这款',()=>{
+        const priceLabel=document.createElement('p');priceLabel.textContent='商城参考价 ¥'+p.display_price.toFixed(2);
+        card.append(img,title,priceLabel,specs,button('就是这款',()=>choose('exact',p)),button('最接近这款',()=>{
           choose('similar',p);
           const shared=document.createElement('input');
           shared.maxLength=120;shared.placeholder='哪里相似？（选填）';

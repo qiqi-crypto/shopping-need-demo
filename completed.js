@@ -19,10 +19,11 @@
     title.textContent='这次体验还没有完成';status.textContent='继续第 '+a.round_index+' 轮购物，完成两轮后领取参与码。';
     action('继续购物',()=>location.replace((a.arm==='agent_browser'?'agent.html':'catalog.html')+'?v=20261126-open2&scene='+encodeURIComponent(a.context?.confirmedNeed?.lifeContext?.id||'baby')));return;
    }
-   const saved=await window.rsIdentity.request('/api/participant/study/completion-code',{});
-   if(!/^RS[A-F0-9]{24}$/.test(saved.code))throw Error('参与码暂未生成，请重试');
+   const wave=a.visit?.phase==='finished';
+   const saved=wave?await window.rsIdentity.request('/api/participant/sequential/visit-code',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count}):await window.rsIdentity.request('/api/participant/study/completion-code',{});
+   if(!(wave?/^[A-H][A-F0-9]{20}$/:/^RS[A-F0-9]{24}$/).test(saved.code))throw Error('参与码暂未生成，请重试');
    title.textContent=a.protocol==='shopping-sequential-v1'?'购物体验已完成，谢谢参与！':'两轮购物已完成，谢谢参与！';
-   status.textContent='请复制本次完成码提交问卷，并保存用户名和完成码，回访时用它们登录。用户名：'+(window.rsIdentity.get()?.username||'请在记录设置中确认');
+   status.textContent=wave?'请复制本次完成码，返回本期见数问卷填写并提交。': '请复制本次完成码提交问卷，并保存用户名和完成码，回访时用它们登录。用户名：'+(window.rsIdentity.get()?.username||'请在记录设置中确认');
    code.value=saved.code;receipt.hidden=false;
    // Starting again is explicit; the server archives the old study only after
    // a new need is confirmed. The existing receipt and history remain intact.

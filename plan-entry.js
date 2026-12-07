@@ -69,14 +69,29 @@
   location.replace((a.arm==='agent_browser'?'agent.html':'catalog.html')+'?scene='+encodeURIComponent(a.context?.confirmedNeed?.lifeContext?.id||'baby'));
  }
  function localTime(iso){return new Date(iso).toLocaleString('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+ async function showReceipt(a){
+  const panel=$('wave-receipt');panel.hidden=true;$('retry-wave').hidden=true;
+  if(!['waiting','due','finished'].includes(a.visit?.phase))return;
+  const receipt=await identity.request('/api/participant/sequential/visit-code',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count});
+  if(state!==a)return;
+  $('wave-code').value=receipt.code;
+  $('copy-wave-status').textContent='';panel.hidden=false;
+ }
+ $('copy-wave').onclick=async()=>{
+  const field=$('wave-code');
+  try{await navigator.clipboard.writeText(field.value);$('copy-wave-status').textContent='已复制，请填回本期问卷。';}
+  catch{field.focus();field.select();$('copy-wave-status').textContent='请复制选中的完成码。';}
+ };
  function showVisit(a){
+  const loadReceipt=()=>showReceipt(a).catch(e=>{if(state===a){error(e);$('retry-wave').hidden=false;}});
+  $('retry-wave').onclick=loadReceipt;loadReceipt();
   const v=a.visit,card=$('visit-card');
   if(!card)return;
   card.hidden=!v||!a.task_count||v.phase==='finished';
   if(card.hidden)return;
   const waiting=v.phase==='waiting',due=v.phase==='due';
   $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 个需求';
-  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 打开原网址继续。请保存回访码，换设备时用用户名或邮箱和回访码登录。逾期也可以继续。':
+  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回来继续。请把本次完成码填回当期见数问卷。换设备时，用商城用户名和回访码找回订单。逾期也可以继续。':
     due?'打开下方表单写下新需求。本次最多完成 '+Math.min(3,8-a.task_count)+' 个，沿用上次的剩余预算。':'可以点「今天先到这里」保存进度，也可以继续完成最多 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
   $('end-visit').hidden=v.phase!=='open';
   if(waiting)$('task-form').hidden=true;

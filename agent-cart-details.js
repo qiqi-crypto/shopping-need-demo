@@ -63,9 +63,9 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
  function update(){
   if(!active)return;
   const state=getState(),present=(state?.cart||[]).some(p=>p.id===active.id);
-  const canChoose=active.rendered&&present&&!state?.choice&&!state?.queued_feedback&&idle.has(state?.status);
+  const canChoose=active.rendered&&present&&!state?.choice;
   $('choose-cart-product').disabled=!canChoose;
-  $('cart-product-status').textContent=state?.choice?'本轮选择已完成。':!present?'这件商品已移出购物车，请返回查看最新候选。':!idle.has(state?.status)||state?.queued_feedback?'助手正在调整候选，你可以先看详情，调整完成后再选。':'';
+  $('cart-product-status').textContent=state?.choice?'本轮选择已完成。':!present?'这件商品已移出购物车，请返回查看最新候选。':!idle.has(state?.status)||state?.queued_feedback?'助手还在挑选。你现在就可以选这件，确认后结束本次查找。':'';
  }
  async function open(itemId,fromCart=false){
   if(active)endView();const version=++request;

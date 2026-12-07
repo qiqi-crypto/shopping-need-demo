@@ -59,10 +59,24 @@
       status.textContent=candidates.length?'请比较款式和规格，选最接近的一件。':'没有搜到候选，可以直接保留描述。';
       const ids=candidates.map(p=>p.id);
       function choose(kind,p,shared=''){
-        selection={kind,itemId:p?.id||null,title:p?.title||'',shared,revision:manifest.revision,candidateIds:ids,query};
-        byId('history-error').hidden=true;
-        output.replaceChildren();
-        status.textContent=kind==='none'?'已保留原始描述':(kind==='exact'?'已确认同款 · ':'已确认相似 · ')+p.title+(shared?'（'+shared+'）':'');
+        const dialog=byId('match-confirm');
+        const note=byId('confirm-note');
+        note.value='';
+        byId('similar-notes').hidden=kind!=='similar';
+        byId('confirm-title').textContent=kind==='none'?'只记下你写的描述？':kind==='exact'?'确认你买过这一款？':'把这款记为最接近的商品？';
+        byId('confirm-product').textContent=p?.title || description;
+        const count=historyEditId ? pastItems.length : pastItems.length+1;
+        byId('confirm-next').textContent=count<5 ? '记下后，再描述 '+(5-count)+' 件买过的商品就能开始购物。' : '记下后就可以填写第一个购物需求，也可以继续补充商品。';
+        byId('cancel-match').onclick=()=>dialog.close();
+        byId('confirm-match').onclick=()=>{
+          selection={kind,itemId:p?.id||null,title:p?.title||'',shared:note.value.trim(),revision:manifest.revision,candidateIds:ids,query};
+          dialog.close();
+          if(saveHistory()){
+            const next=count<5 ? byId('past-item') : byId('history-next');
+            next.focus();
+          }
+        };
+        dialog.showModal();
       }
       allowDescription=candidates.length===0;
       for(const p of candidates){
@@ -71,14 +85,7 @@
         const title=document.createElement('strong');title.textContent=p.title;
         const specs=document.createElement('p');specs.textContent=Object.entries(p.attributes||{}).slice(0,5).map(([k,v])=>k+'：'+[].concat(v).join(' / ')).join('　');
         const priceLabel=document.createElement('p');priceLabel.textContent='商城参考价 ¥'+p.display_price.toFixed(2);
-        card.append(img,title,priceLabel,specs,button('就是这款',()=>choose('exact',p)),button('最接近这款',()=>{
-          choose('similar',p);
-          const shared=document.createElement('input');
-          shared.maxLength=120;shared.placeholder='哪里相似？（选填）';
-          shared.setAttribute('aria-label','相似之处（选填）');
-          shared.oninput=()=>{selection.shared=shared.value.trim();};
-          output.append(shared);
-        }));
+        card.append(img,title,priceLabel,specs,button('就是这款',()=>choose('exact',p)),button('最接近这款',()=>choose('similar',p)));
         output.append(card);
       }
       if(candidates.length)output.append(button('都不符合，保留我的描述',()=>choose('none',null)));

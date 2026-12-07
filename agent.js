@@ -176,13 +176,36 @@ function showCart(){
 }
 let pendingFinal=null, savingFinal=false;
 function confirmFinal(id,title){pendingFinal={id,title};el('cancel-final').textContent=cartDetails.isOpen()?'返回商品详情':'返回购物车';el('agent-choice-title').textContent=title||'这次没有合适的商品';el('agent-choice-prompt').textContent=id?'确定选这件并结束助手的本次查找？':'确定结束本轮，不选商品？';el('final-error').textContent='';el('agent-choice').showModal();}
-el('cancel-final').onclick=()=>el('agent-choice').close();
+el('cancel-final').onclick=()=>{if(!savingFinal)el('agent-choice').close();};
+el('agent-choice').addEventListener('cancel',e=>{if(savingFinal)e.preventDefault();});
 el('confirm-final').onclick=async()=>{
  if(!pendingFinal||savingFinal||confirmedChoice)return;
  savingFinal=true;el('confirm-final').disabled=true;el('final-error').textContent='正在确认商品…';
  try{
   await cartDetails.flush();
-  const response=await api('/api/sessions/'+run.id+'/selection',{method:'POST',body:JSON.stringify({item_id:pendingFinal.id})});
+  const path='/api/sessions/'+run.id;
+  const payload={method:'POST',body:JSON.stringify({item_id:pendingFinal.id})};
+  let response;
+  try { response=await api(path+'/selection',payload); }
+  catch(e){
+   // An already-running server may still finish its current action before committing.
+   if(!e.message.includes('请先暂停助手'))throw e;
+   el('final-error').textContent='正在保存你的选择…';
+   let pauseSent=false;
+   const deadline=Date.now()+120000;
+   while(Date.now()<deadline){
+    const state=await(await api(path)).json();
+    if(state.choice){await finishConfirmed(state.choice);return;}
+    if(!state.queued_feedback){
+     if(['waiting_for_user','waiting_for_feedback','paused','closed','error'].includes(state.status)){
+      response=await api(path+'/selection',payload);break;
+     }
+     if(!pauseSent){await api(path+'/control/pause',{method:'POST'});pauseSent=true;}
+    }
+    await new Promise(resolve=>setTimeout(resolve,750));
+   }
+   if(!response)throw Error('助手还在结束当前操作，请重试确认。');
+  }
   await finishConfirmed(await response.json());
  }catch(e){
   if(!confirmedChoice)el('final-error').textContent='暂未收到确认，请再试一次。'+e.message;

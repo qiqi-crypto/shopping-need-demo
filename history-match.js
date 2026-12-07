@@ -54,7 +54,7 @@
         return matches - priceDistance;
       }
       if(request!==sequence)return;
-      const relevant = bottle ? items.filter(item => /奶瓶/.test(item.title) && !/加热器|温奶器|暖奶器|消毒器|奶瓶刷|清洁刷|清洗刷|奶瓶套[，, ]|保护套装饰|晾干架|纪念品|蜡烛|装饰品|清洗剂|奶瓶架|酸奶瓶|酸奶空瓶|奶吧|储奶袋/.test(item.title)) : items;
+      const relevant = bottle ? items.filter(item => /奶瓶/.test(item.title) && !/储物|储藏|收纳|整理盒|加热器|温奶器|暖奶器|消毒器|奶瓶刷|清洁刷|清洗刷|奶瓶套[，, ]|保护套装饰|晾干架|纪念品|蜡烛|装饰品|清洗剂|奶瓶架|酸奶瓶|酸奶空瓶|奶吧|储奶袋/.test(item.title)) : items;
       const candidates=relevant.sort((a,b)=>score(b)-score(a)).slice(0,3);
       status.textContent=candidates.length?'请比较款式和规格，选最接近的一件。':'没有搜到候选，可以直接保留描述。';
       const ids=candidates.map(p=>p.id);
@@ -85,7 +85,9 @@
         const title=document.createElement('strong');title.textContent=p.title;
         const specs=document.createElement('p');specs.textContent=Object.entries(p.attributes||{}).slice(0,5).map(([k,v])=>k+'：'+[].concat(v).join(' / ')).join('　');
         const priceLabel=document.createElement('p');priceLabel.textContent='商城参考价 ¥'+p.display_price.toFixed(2);
-        card.append(img,title,priceLabel,specs,button('就是这款',()=>choose('exact',p)),button('最接近这款',()=>choose('similar',p)));
+        const closest=button('最接近这款',()=>choose('similar',p));
+        closest.className='primary';
+        card.append(img,title,priceLabel,specs,closest);
         output.append(card);
       }
       if(candidates.length)output.append(button('都不符合，保留我的描述',()=>choose('none',null)));

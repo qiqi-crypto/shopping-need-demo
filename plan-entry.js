@@ -37,11 +37,12 @@
   if(seenOwner&&seenOwner!==owner){location.replace('index.html');return;}
   seenOwner=owner;if(!submitting)restore();
  });
- function showScene(context){
+ function showScene(context,tasks=[]){
   const scene=window.studyScenes[context?.confirmedNeed?.lifeContext?.id];
   $('plan-title').textContent=scene?scene.label+'购物计划':'我的购物计划';
   $('plan-situation').textContent=scene?.situation||'';
-  const suggestions=scene?.needSuggestions||[];
+  const completed=tasks.filter(task=>task.completed_at).map(task=>String(task.need||'').replace(/\s/g,''));
+  const suggestions=(scene?.needSuggestions||[]).filter(label=>!completed.some(need=>need.includes(label) || (label==='跑步腰包'&&need.includes('腰包')))).slice(0,12);
   $('need-examples').hidden=!suggestions.length;
   const field=$('need');
   $('need-options').replaceChildren(...suggestions.map(label=>{
@@ -95,7 +96,7 @@
  window.addEventListener('focus',()=>{if(state?.visit?.phase==='waiting'&&!submitting)restore();});
  function render(a){
   $('draft-total-budget')?.labels[0]?.remove();$('draft-total-budget')?.remove();
-  status.textContent='';state=a;showScene(a.context);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
+  status.textContent='';state=a;showScene(a.context,a.tasks);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
   if(a.arm){goActive(a);return;}
   $('dashboard').hidden=false;
   $('new-account').hidden=true;$('home-link').hidden=true;

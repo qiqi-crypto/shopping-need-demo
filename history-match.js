@@ -54,7 +54,7 @@
         return matches - priceDistance;
       }
       if(request!==sequence)return;
-      const relevant = bottle ? items.filter(item => /奶瓶/.test(item.title) && !/加热器|温奶器|暖奶器|消毒器|奶瓶刷|清洁刷|清洗刷|晾干架|清洗剂|奶瓶架|酸奶瓶|酸奶空瓶|奶吧|储奶袋/.test(item.title)) : items;
+      const relevant = bottle ? items.filter(item => /奶瓶/.test(item.title) && !/加热器|温奶器|暖奶器|消毒器|奶瓶刷|清洁刷|清洗刷|晾干架|纪念品|蜡烛|装饰品|清洗剂|奶瓶架|酸奶瓶|酸奶空瓶|奶吧|储奶袋/.test(item.title)) : items;
       const candidates=relevant.sort((a,b)=>score(b)-score(a)).slice(0,3);
       status.textContent=candidates.length?'请比较款式和规格，选最接近的一件。':'没有搜到候选，可以直接保留描述。';
       const ids=candidates.map(p=>p.id);

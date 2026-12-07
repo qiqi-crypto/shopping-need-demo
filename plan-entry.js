@@ -96,7 +96,6 @@
   $('end-visit').hidden=v.phase!=='open';
   if(waiting)$('task-form').hidden=true;
  }
- if($('show-settings'))$('show-settings').onclick=()=>$('identity-connect').click();
  if($('end-visit'))$('end-visit').onclick=async()=>{
   $('end-visit').disabled=true;
   try{render(await identity.request('/api/participant/sequential/end-visit',{study_id:state.assigned_at,first_round:state.visit.first_round,last_round:state.task_count}));}

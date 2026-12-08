@@ -17,7 +17,7 @@
   return /^[\p{L}\p{N}_.-]{2,40}$/u.test(normalized)?'':'请填写 2–40 个字的用户名，可用中文、字母、数字、下划线、短横线或点号。';
  }
  const draftKey='rs_plan_draft_v1';
- let state=null,mode=null,initial=null,requestId=null,draft=null,submitting=false,readVersion=0,seenOwner=identity.get()?.participant_id;
+ let state=null,initial=null,requestId=null,draft=null,submitting=false,readVersion=0,seenOwner=identity.get()?.participant_id;
  try{
   const stored=JSON.parse(sessionStorage.getItem(draftKey));
   if(stored?.id&&stored.id===params.get('entry'))draft=stored;
@@ -26,8 +26,6 @@
  const money=n=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(n);
  function setBusy(button,busy){button.disabled=busy;}
  function error(e){status.textContent=e?.message||'暂时无法连接，请重试。';}
- function modeButton(value){mode=value;$('start-task').textContent=value==='agent_browser'?'委托助手，开始查找':value==='self_browser'?'进入商城，自己搜索':'开始挑选这件商品';for(const [id,v] of [['self','self_browser'],['agent','agent_browser']])$(id).setAttribute('aria-pressed',String(v===mode));}
- $('self').onclick=()=>modeButton('self_browser');$('agent').onclick=()=>modeButton('agent_browser');
  function canStart(){
   if(draft)return !draft.owner||draft.owner===identity.get()?.participant_id;
   return params.get('v')==='month1'&&!initial?.sequential&&!!window.studyScenes[initial?.confirmedNeed?.lifeContext?.id];
@@ -122,10 +120,7 @@
   $('task-count').textContent='（'+a.task_count+' / 8）';
   if(!window.rsOrders.render($('tasks'),a.tasks||[],a.budget))$('tasks').textContent='还没有完成购物需求。';
   const balanced=a.allocation_rule==='balanced8_v1',counts=a.mode_counts||{},self=counts.self_browser||0,agent=counts.agent_browser||0;
-  $('mode-hint').textContent=balanced?'本件开始后，完成当前需求才能为下一件重新选择方式。某种方式使用 5 次后，请使用另一种方式完成余下需求。':'本件开始后，完成当前需求才能为下一件重新选择方式。';
   $('mode-counts').textContent=balanced?'自己搜索 '+self+' 次 · 购物助手 '+agent+' 次；两种方式各至少 3 次。':'你之前开始的体验仍按原规则进行：完成 5 至 8 个需求。';
-  $('self').disabled=balanced&&self>=5;$('agent').disabled=balanced&&agent>=5;
-  if((mode==='self_browser'&&$('self').disabled)||(mode==='agent_browser'&&$('agent').disabled))modeButton(null);
   $('task-form').hidden=a.task_count>=8;$('finish').disabled=balanced?(a.task_count!==8||self<3||agent<3):a.task_count<5;
   if(balanced){
    if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
@@ -156,7 +151,6 @@
   }
   const previous=draft?draft.answers:initial.confirmedNeed.currentWords;
   $('need').value=previous?.want||'';$('item-budget').value=previous?.budget||'';
-  if(previous?.mode)modeButton(previous.mode);
  }
  async function restore(){
   const version=++readVersion;$('retry').hidden=true;$('home-link').hidden=true;$('resume-old').hidden=true;
@@ -195,7 +189,7 @@
   await identity.ensure();
   if(!canStart())throw Error('个人记录已改变，请返回首页重新进入。');
   if(draft){
-   draft.owner=identity.get().participant_id;draft.totalBudget=totalBudget;draft.answers={want,budget,mode};draft.confirmedAt=draft.confirmedAt||new Date().toISOString();
+   draft.owner=identity.get().participant_id;draft.totalBudget=totalBudget;draft.answers={want,budget};draft.confirmedAt=draft.confirmedAt||new Date().toISOString();
    sessionStorage.setItem(draftKey,JSON.stringify(draft));
   }
   if(!identity.get().username){
@@ -218,7 +212,6 @@
   status.textContent='';const need=$('need').value.trim(),budget=$('item-budget').value.trim(),username=$('return-username').value.trim();
   if(!state&&!identity.get()?.username){const message=checkName(username);if(message){nameError(message);return;}}
   if(!need){status.textContent='请先填写这次想买什么。';return;}
-  if(!mode){status.textContent='请选择自己搜索或让购物助手帮忙。';return;}
   const totalBudget=$('draft-total-budget')?.valueAsNumber??draft?.totalBudget;
   if(!state&&(!Number.isFinite(totalBudget)||totalBudget<2000||totalBudget>10000000)){
    status.textContent='请输入至少 2,000 元的整项计划总预算。';return;
@@ -230,7 +223,7 @@
   requestId=requestId||crypto.randomUUID();setBusy($('start-task'),true);
   try{
    if(!state&&!await createPlan(need,budget,username,totalBudget))return;
-   const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:mode});
+   const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:'random'});
    if(draft&&JSON.parse(sessionStorage.getItem(draftKey)||'null')?.id===draft.id)sessionStorage.removeItem(draftKey);
    requestId=null;if(a.arm)goActive(a,true);else render(a);
   }catch(e){form.inert=false;if(e.field==='username')nameError(e.message==='服务器暂时不可用'?'请检查回访邮箱或用户名后重试。':e.message);else error(e);}finally{form.inert=false;form.removeAttribute('aria-busy');submitting=false;setBusy($('start-task'),false);}

@@ -30,7 +30,7 @@
 header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180px)/2));border-bottom:2px solid var(--green)}.brand strong{font-size:23px;color:var(--green)}.brand .mark{border-radius:7px}.panel{box-shadow:none}.scene-card,.life-card,.history-editor,.past-card,.secondary,.primary{border-radius:6px}.scene-card[aria-pressed=true],.life-card[aria-pressed=true],.pair-card.selected{background:#fff4eb;border-color:var(--green)}.history-editor{background:#fafafa}.task-context,.notice,.research .note{background:#fff5ed;color:#835333}.progress{background:#fafafa}.top-action{border-radius:5px;border-color:#ddd}.intro{padding-top:16px}.intro h1{font-size:28px}.brand small{font-size:11px}.task-context{border-radius:5px}.primary:hover{background:#cf470b}.scene-card:hover,.life-card:hover{border-color:#f3a078;background:#fff8f2}
 @media(max-width:540px){header{padding:16px}.brand strong{font-size:20px}.intro h1{font-size:25px}}
 .life-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.life-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:20px}.life-card[aria-pressed=true]{padding:19px}.life-card strong{font-size:21px}.life-card .situation{font-size:15px;font-weight:400;line-height:1.65;color:#5b524d}.life-card .scene-examples{font-size:13px;color:#74665f}.return-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}@media(max-width:620px){.life-grid{grid-template-columns:1fr}}
-  .study-steps{margin:8px 0 24px;padding-left:1.5em}.study-steps li{padding-left:4px;margin:7px 0}.study-steps li::marker{color:#a74311;font-weight:700}.plan-amount{max-width:330px}
+  .study-steps{margin:8px 0 24px;padding-left:1.5em}.study-steps li{padding-left:4px;margin:7px 0}.study-steps li::marker{color:#a74311;font-weight:700}#plan-budget{color:#983809;font-size:1.6rem}
   .choice-grid>button[aria-pressed=true]{background:var(--soft);border:2px solid var(--green);font-weight:700}
 #orders{border-top:4px solid var(--green);scroll-margin-top:12px}
 #orders-title{font-size:clamp(26px,4vw,34px);margin:0 0 10px}
@@ -52,7 +52,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 
 </header>
 <main class="wrap">
-  <section id="first-visit-intro" class="welcome"><div><h1>如果现在要添置几样东西，你会先买什么？</h1><p>领取你的生活场景，给接下来几次购物定个预算。每次提交需求后，系统随机安排你自己逛或由购物助手帮你挑。全程模拟，无需付款。</p><button class="primary" id="jump-scenes" type="button">开始我的购物计划 →</button></div><ol aria-label="参与步骤"><li><strong>定个购物计划</strong><small>在分到的场景里，为 8 个不同需求安排总预算。</small></li><li><strong>勾选以前买过的商品</strong><small>在商城里选至少 5 件自己买过或相似的商品。</small></li><li><strong>从第一个需求开始</strong><small>每次体验 1–3 个需求，隔 3–7 天回来接着逛。</small></li></ol></section>
+  <section id="first-visit-intro" class="welcome"><div><h1>如果现在要添置几样东西，你会先买什么？</h1><p>领取你的生活场景和模拟购物预算。每次提交需求后，系统随机安排你自己逛或由购物助手帮你挑。全程模拟，无需付款。</p><button class="primary" id="jump-scenes" type="button">开始我的购物计划 →</button></div><ol aria-label="参与步骤"><li><strong>领取场景和预算</strong><small>用研究组给定的模拟预算完成 8 个不同需求。</small></li><li><strong>勾选以前买过的商品</strong><small>在商城里选至少 5 件自己买过或相似的商品。</small></li><li><strong>从第一个需求开始</strong><small>每次体验 1–3 个需求，隔 3–7 天回来接着逛。</small></li></ol></section>
   <section id="orders" class="panel body" style="margin:0 auto 24px;max-width:820px" hidden>
     <h1 id="orders-title" tabindex="-1">我的购物订单</h1><p id="order-status" role="status"></p><p id="saved-plan-note" class="hint" hidden></p><ol id="chosen-orders"></ol>
     <details id="reported-orders" hidden><summary>我入组时确认的购买记录</summary><ul id="reported-list"></ul></details>
@@ -68,11 +68,11 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
           <div class="step-label">01 / 场景与预算</div><h2 id="title-life" tabindex="-1">领取你的生活场景</h2><p class="lead">系统会从 101 个生活场景中随机分配一个。每次回访，你都可以围绕这个场景提出新的购物需求。</p>
 <button type="button" class="primary" id="claim-scene">领取我的场景</button>
 <div id="assigned-card" class="past-card" hidden><h3 id="assigned-title"></h3><p id="assigned-examples"></p></div>
-<div id="budget-section" hidden><div class="field"><label for="plan-budget">你为整个购物计划预留多少元？</label>
-            <input id="plan-budget" class="plan-amount" type="number" inputmode="decimal" min="2000" max="10000000" step="0.01" required aria-describedby="plan-budget-hint">
-            <p class="hint" id="plan-budget-hint">至少 2,000 元人民币，涵盖所有回访和 8 个需求。</p>
+<div id="budget-section" hidden><div class="field"><h3>你的模拟购物总预算</h3>
+            <strong id="plan-budget"></strong>
+            <p class="hint" id="plan-budget-hint">研究组统一设定。8 个需求共用这笔预算，回访时接着使用余额。</p>
           </div>
-          </div><details><summary>每次怎么挑？下次怎么回来？</summary><p>每个新需求提交后，由系统随机安排自己搜索或购物助手查找，8 个需求中两种方式各用至少 3 次。每个需求最多选一件，都不选也算完成。做完 1–2 个可以提前结束，当次最多做 3 个。</p><p>通过见数参与时，每访结束请把本次完成码填回当期问卷。收到下一期邀请后，尽量在同一浏览器打开商城。换设备或浏览器前，可在记录设置中复制个人记录码，下次用它恢复订单。超过 7 天也能回来。</p></details>
+          </div><details><summary>每次怎么挑？下次怎么回来？</summary><p>每个新需求提交后，由系统随机安排自己搜索或购物助手查找，8 个需求中两种方式各用至少 3 次。每个需求最多选一件，都不选也算完成。做完 1–2 个可以提前结束，当次最多做 3 个。</p><p>通过见数参与时，每访结束请把本次完成码填回当期问卷。见数三期参与报酬为首访 4 元、第二期 7 元、第三期 7 元，按当期完成情况发放。收到下一期邀请后，尽量在同一浏览器打开商城。换设备或浏览器前，可在记录设置中复制个人记录码，下次用它恢复订单。超过 7 天也能回来。</p></details>
           <p id="life-error" class="error" role="alert" hidden>请先选择本次购物的场景。</p>
           <div class="return-actions"><button class="primary" id="life-next" hidden>下一步：勾选买过的商品 →</button></div>
 
@@ -171,6 +171,6 @@ async function showSavedPlan(event){
 $('retry-orders').onclick=showSavedPlan;
 window.addEventListener('rs-identity-changed',showSavedPlan);showSavedPlan();
 setStep('life');
-</script><script src="shopping-onboarding.js?v=scene101a"></script>
+</script><script src="shopping-onboarding.js?v=team-budget1"></script>
 </body>
 </html>

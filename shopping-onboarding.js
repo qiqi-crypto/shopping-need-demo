@@ -22,10 +22,12 @@
      const identity=await window.rsIdentity.ensure();
      const result=await window.rsIdentity.request('/api/participant/shopping/scenario',{});
      if(identity.participant_id!==window.rsIdentity.get()?.participant_id)return;
+     if(!Number.isFinite(result.study_budget_cny))throw Error('预算暂未载入');
+     el('plan-budget').textContent=result.study_budget_cny.toLocaleString('zh-CN')+' 元';
      owner=identity.participant_id;assigned=result.scene;history=result.history;revision=result.revision;
      const draft=JSON.parse(sessionStorage.getItem(draftKey())||'null');
      const items=history?.items?.map(i=>({id:i.item_id,title:i.title_snapshot,relation:i.relation})) || (draft?.revision===revision?draft.items:[]) || [];
-     selected=new Map(items.map(i=>[i.id,i]));displayScene();el('plan-budget').focus();
+     selected=new Map(items.map(i=>[i.id,i]));displayScene();el('life-next').focus();
    }catch(e){el('life-error').textContent='暂时无法领取场景，请重试。';el('life-error').hidden=false;}
    finally{el('claim-scene').disabled=false;}
  }
@@ -89,9 +91,9 @@
    }catch(e){if(ticket===serial)el('history-search-status').textContent='暂时无法读取商品，请点击搜索重试。';}
  }
  el('claim-scene').onclick=claim;
- el('jump-scenes').onclick=()=>{if(assigned)el('plan-budget').focus();else if(!el('claim-scene').disabled)claim();};
+ el('jump-scenes').onclick=()=>{if(assigned)el('life-next').focus();else if(!el('claim-scene').disabled)claim();};
  el('life-next').onclick=()=>{
-   if(!assigned||!sameOwner()||!el('plan-budget').reportValidity())return;
+   if(!assigned||!sameOwner())return;
    el('order-image-error').hidden=true;setStep('history');drawSelection();browse();
  };
  el('history-back').onclick=()=>setStep('life');
@@ -105,9 +107,9 @@
      history=await window.rsIdentity.request('/api/participant/shopping/history',{revision,generation:history?.generation||0,items:[...selected.values()].map(i=>({item_id:i.id,relation:i.relation}))});
      if(!sameOwner())return;
      const items=history.items.map(i=>({name:i.title_snapshot,catalogItemId:i.item_id,productMatch:{kind:i.relation==='same'?'exact':'similar',itemId:i.item_id,title:i.title_snapshot,revision}}));
-     const draft={id:crypto.randomUUID(),owner,totalBudget:el('plan-budget').valueAsNumber,history:{context:assigned,method:'catalog_selection',items,capturedAt:new Date().toISOString()}};
+     const draft={id:crypto.randomUUID(),owner,history:{context:assigned,method:'catalog_selection',items,capturedAt:new Date().toISOString()}};
      sessionStorage.setItem('rs_plan_draft_v1',JSON.stringify(draft));sessionStorage.removeItem(draftKey());
-     location.href='moving.html?v=scene101&entry='+encodeURIComponent(draft.id);
+     location.href='moving.html?v=team-budget1&entry='+encodeURIComponent(draft.id);
    }catch(e){el('order-image-error').textContent=e.message || '保存失败，请重试。';el('order-image-error').hidden=false;}
    finally{submitting=false;el('history-panel').inert=false;drawSelection();}
  };

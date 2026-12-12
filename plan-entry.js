@@ -91,7 +91,6 @@
  window.addEventListener('pageshow',e=>{if(e.persisted&&!submitting)restore();});
  window.addEventListener('focus',()=>{if(state?.visit?.phase==='waiting'&&!submitting)restore();});
  function render(a){
-  $('draft-total-budget')?.labels[0]?.remove();$('draft-total-budget')?.remove();
   status.textContent='';state=a;showScene(a.context,a.tasks);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
   if(a.arm){goActive(a);return;}
   $('dashboard').hidden=false;
@@ -125,14 +124,6 @@
   $('dashboard').hidden=false;
   $('budget-summary').hidden=true;$('history-box').hidden=true;$('finish-box').hidden=true;
   $('task-title').textContent=scene.scenario_id?'第 1 件想买什么？':window.studyScenes[scene.id].firstNeed;
-  // Drafts from the previous entry page have shopping history but no chosen budget.
-  if(!(draft?.totalBudget>=2000)&&!$('draft-total-budget')){
-   const label=document.createElement('label');
-   label.htmlFor='draft-total-budget';label.textContent='这 8 个需求合计的模拟总预算（至少 2,000 元）';
-   const input=document.createElement('input');
-   Object.assign(input,{id:'draft-total-budget',type:'number',inputMode:'decimal',min:'2000',max:'10000000',step:'0.01',required:true});
-   $('task-title').after(label,input);
-  }
   const previous=draft?draft.answers:initial.confirmedNeed.currentWords;
   $('need').value=previous?.want||'';$('item-budget').value=previous?.budget||'';
  }
@@ -159,26 +150,26 @@
   if(!draft){
    const confirmedNeed={...initial.confirmedNeed,lifeContext:{...initial.confirmedNeed.lifeContext,design:'month-scenes-v3'},
     currentWords:{...initial.confirmedNeed.currentWords,want,budget}};
-   return {...initial,confirmedNeed,totalBudgetSource:'participant'};
+   return {...initial,confirmedNeed,totalBudgetSource:'research_team'};
   }
   const history=draft.history;
   const source={method:history.method,screenshotCount:0,transcriptionStatus:'not_required'};
   const words={want,budget,reason:'',timing:null,stage:null,withoutStudy:null};
-  return {entryId:draft.id,totalBudgetSource:'participant',reportedHistory:history.items,reportedHistorySource:source,feedbacks:[],notVerifiedSourceLabel:true,
+  return {entryId:draft.id,totalBudgetSource:'research_team',reportedHistory:history.items,reportedHistorySource:source,feedbacks:[],notVerifiedSourceLabel:true,
    confirmedNeed:{lifeContext:{...history.context,design:'month-scenes-v3'},reportedHistory:history.items,reportedHistorySource:source,historyStatus:'provided',
     historyBeforeCurrentNeed:history,initialBeforeAttributeGuidance:{...words,capturedAt:draft.confirmedAt},currentWords:words,
     confirmedAt:draft.confirmedAt,finalNote:''}};
  }
- async function createPlan(want,budget,totalBudget){
+ async function createPlan(want,budget){
   await identity.ensure();
   if(!canStart())throw Error('个人记录已改变，请返回首页重新进入。');
   if(draft){
-   draft.owner=identity.get().participant_id;draft.totalBudget=totalBudget;draft.answers={want,budget};draft.confirmedAt=draft.confirmedAt||new Date().toISOString();
+   draft.owner=identity.get().participant_id;draft.answers={want,budget};draft.confirmedAt=draft.confirmedAt||new Date().toISOString();
    sessionStorage.setItem(draftKey,JSON.stringify(draft));
   }
   await window.rsLinkVisit?.();
   const context=await window.purchaseHistory.submit(firstContext(want,budget));
-  const plan=await identity.request('/api/participant/sequential/start',{context,budget:totalBudget});
+  const plan=await identity.request('/api/participant/sequential/start',{context});
   // Another tab may already have started a different visit. Resume that visit
   // without submitting this form's item to it.
   if(plan.arm||plan.task_count||plan.context?.confirmedNeed?.confirmedAt!==context.confirmedNeed.confirmedAt){render(plan);return false;}
@@ -189,17 +180,13 @@
   e.preventDefault();if(submitting)return;
   status.textContent='';const need=$('need').value.trim(),budget=$('item-budget').value.trim();
   if(!need){status.textContent='请先填写这次想买什么。';return;}
-  const totalBudget=$('draft-total-budget')?.valueAsNumber??draft?.totalBudget;
-  if(!state&&(!Number.isFinite(totalBudget)||totalBudget<2000||totalBudget>10000000)){
-   status.textContent='请输入至少 2,000 元的整项计划总预算。';return;
-  }
   submitting=true;
   const form=e.currentTarget;
   form.inert=true;form.setAttribute('aria-busy','true');
   status.textContent='正在保存需求并进入购物…';
   requestId=requestId||crypto.randomUUID();setBusy($('start-task'),true);
   try{
-   if(!state&&!await createPlan(need,budget,totalBudget))return;
+   if(!state&&!await createPlan(need,budget))return;
    const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:'random'});
    if(draft&&JSON.parse(sessionStorage.getItem(draftKey)||'null')?.id===draft.id)sessionStorage.removeItem(draftKey);
    requestId=null;if(a.arm)goActive(a,true);else render(a);

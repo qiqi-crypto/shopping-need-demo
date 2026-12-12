@@ -2,20 +2,6 @@
  const $=id=>document.getElementById(id),status=$('status');
  const params=new URLSearchParams(location.search);
  const identity=window.rsIdentity;
- const nameField=$('return-username');
- function nameError(message){
-  $('username-error').textContent=message;$('username-error').hidden=!message;
-  nameField.setAttribute('aria-invalid',String(!!message));
-  if(message){status.textContent=message;nameField.focus();}
- }
- nameField.addEventListener('input',()=>{if(!$('username-error').hidden){nameError('');status.textContent='';}});
- function checkName(value){
-  const normalized=value.normalize('NFKC').trim().toLowerCase();
-  if(normalized.includes('@')){
-   return /^[a-z0-9_+.%'-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(normalized)&&!normalized.includes('..')&&!normalized.includes('.@')&&!/^[.+=-]/.test(normalized)?'':'请填写完整邮箱，例如 name@example.com。';
-  }
-  return /^[\p{L}\p{N}_.-]{2,40}$/u.test(normalized)?'':'请填写 2–40 个字的用户名，可用中文、字母、数字、下划线、短横线或点号。';
- }
  const draftKey='rs_plan_draft_v1';
  let state=null,initial=null,requestId=null,draft=null,submitting=false,readVersion=0,seenOwner=identity.get()?.participant_id;
  try{
@@ -75,6 +61,7 @@
   $('wave-code').value=receipt.code;
   $('copy-wave-status').textContent='';panel.hidden=false;
  }
+ $('wave-record-settings').onclick=()=>$('identity-connect').click();
  $('copy-wave').onclick=async()=>{
   const field=$('wave-code');
   try{await navigator.clipboard.writeText(field.value);$('copy-wave-status').textContent='已复制，请填回本期问卷。';}
@@ -89,7 +76,7 @@
   if(card.hidden)return;
   const waiting=v.phase==='waiting',due=v.phase==='due';
   $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 个需求';
-  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回来继续。请把本次完成码填回当期见数问卷。换设备时，用商城用户名和回访码找回订单。逾期也可以继续。':
+  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回来继续。请把本次完成码填回当期见数问卷。下次用同一浏览器可继续购物。逾期也可以继续。':
     due?'打开下方表单写下新需求。本次最多完成 '+Math.min(3,8-a.task_count)+' 个，沿用上次的剩余预算。':'可以点「今天先到这里」保存进度，也可以继续完成最多 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
   $('end-visit').hidden=v.phase!=='open';
   if(waiting)$('task-form').hidden=true;
@@ -99,11 +86,7 @@
   try{render(await identity.request('/api/participant/sequential/end-visit',{study_id:state.assigned_at,first_round:state.visit.first_round,last_round:state.task_count}));}
   catch(e){error(e);}finally{$('end-visit').disabled=false;}
  };
- if($('signup-opt-in'))$('return-username').addEventListener('input',()=>{
-  const email=$('return-username').value.includes('@');
-  $('signup-reminders').hidden=!email;
-  if(!email)$('signup-opt-in').checked=false;
- });
+
  window.addEventListener('pageshow',e=>{if(e.persisted&&!submitting)restore();});
  window.addEventListener('focus',()=>{if(state?.visit?.phase==='waiting'&&!submitting)restore();});
  function render(a){
@@ -111,7 +94,7 @@
   status.textContent='';state=a;showScene(a.context,a.tasks);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
   if(a.arm){goActive(a);return;}
   $('dashboard').hidden=false;
-  $('new-account').hidden=true;$('home-link').hidden=true;
+  $('home-link').hidden=true;
   $('task-title').textContent='第 '+(a.task_count+1)+' 件想买什么？';
   $('budget-summary').hidden=!a.task_count;
   $('history-box').hidden=!a.task_count;$('finish-box').hidden=!a.task_count;
@@ -138,7 +121,7 @@
   }
   const scene=draft?.history.context||initial.confirmedNeed.lifeContext;
   showScene({confirmedNeed:{lifeContext:scene}});
-  $('dashboard').hidden=false;$('new-account').hidden=!!identity.get()?.username;
+  $('dashboard').hidden=false;
   $('budget-summary').hidden=true;$('history-box').hidden=true;$('finish-box').hidden=true;
   $('task-title').textContent=window.studyScenes[scene.id].firstNeed;
   // Drafts from the previous entry page have shopping history but no chosen budget.
@@ -185,18 +168,12 @@
     historyBeforeCurrentNeed:history,initialBeforeAttributeGuidance:{...words,capturedAt:draft.confirmedAt},currentWords:words,
     confirmedAt:draft.confirmedAt,finalNote:''}};
  }
- async function createPlan(want,budget,username,totalBudget){
+ async function createPlan(want,budget,totalBudget){
   await identity.ensure();
   if(!canStart())throw Error('个人记录已改变，请返回首页重新进入。');
   if(draft){
    draft.owner=identity.get().participant_id;draft.totalBudget=totalBudget;draft.answers={want,budget};draft.confirmedAt=draft.confirmedAt||new Date().toISOString();
    sessionStorage.setItem(draftKey,JSON.stringify(draft));
-  }
-  if(!identity.get().username){
-   let account;
-   try{account=await identity.request('/api/participant/username',{username,reminder_opt_in:!!$('signup-opt-in')?.checked});}
-   catch(e){if(e.status===409||e.status===422)e.field='username';throw e;}
-   identity.remember({...identity.get(),username:account.username});
   }
   await window.rsLinkVisit?.();
   const context=await window.purchaseHistory.submit(firstContext(want,budget));
@@ -209,8 +186,7 @@
  }
  $('task-form').onsubmit=async e=>{
   e.preventDefault();if(submitting)return;
-  status.textContent='';const need=$('need').value.trim(),budget=$('item-budget').value.trim(),username=$('return-username').value.trim();
-  if(!state&&!identity.get()?.username){const message=checkName(username);if(message){nameError(message);return;}}
+  status.textContent='';const need=$('need').value.trim(),budget=$('item-budget').value.trim();
   if(!need){status.textContent='请先填写这次想买什么。';return;}
   const totalBudget=$('draft-total-budget')?.valueAsNumber??draft?.totalBudget;
   if(!state&&(!Number.isFinite(totalBudget)||totalBudget<2000||totalBudget>10000000)){
@@ -222,11 +198,11 @@
   status.textContent='正在保存需求并进入购物…';
   requestId=requestId||crypto.randomUUID();setBusy($('start-task'),true);
   try{
-   if(!state&&!await createPlan(need,budget,username,totalBudget))return;
+   if(!state&&!await createPlan(need,budget,totalBudget))return;
    const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:'random'});
    if(draft&&JSON.parse(sessionStorage.getItem(draftKey)||'null')?.id===draft.id)sessionStorage.removeItem(draftKey);
    requestId=null;if(a.arm)goActive(a,true);else render(a);
-  }catch(e){form.inert=false;if(e.field==='username')nameError(e.message==='服务器暂时不可用'?'请检查回访邮箱或用户名后重试。':e.message);else error(e);}finally{form.inert=false;form.removeAttribute('aria-busy');submitting=false;setBusy($('start-task'),false);}
+  }catch(e){form.inert=false;error(e);}finally{form.inert=false;form.removeAttribute('aria-busy');submitting=false;setBusy($('start-task'),false);}
  };
  $('finish').onclick=async()=>{status.textContent='';setBusy($('finish'),true);try{const a=await window.rsIdentity.request('/api/participant/sequential/finish',{});if(a.completed)location.href='completed.html?v=20261126-balanced1';}catch(e){error(e);setBusy($('finish'),false);}};
  restore();

@@ -23,7 +23,7 @@
    const saved=wave?await window.rsIdentity.request('/api/participant/sequential/visit-code',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count}):await window.rsIdentity.request('/api/participant/study/completion-code',{});
    if(!(wave?/^[A-H][A-F0-9]{20}$/:/^RS[A-F0-9]{24}$/).test(saved.code))throw Error('参与码暂未生成，请重试');
    title.textContent=a.protocol==='shopping-sequential-v1'?'购物体验已完成，谢谢参与！':'两轮购物已完成，谢谢参与！';
-   status.textContent=wave?'请复制本次完成码，返回本期见数问卷填写并提交。': '请复制本次完成码提交问卷，并保存用户名和完成码，回访时用它们登录。用户名：'+(window.rsIdentity.get()?.username||'请在记录设置中确认');
+   status.textContent=wave?'请复制本次完成码，返回本期见数问卷填写并提交。': '请复制完成码，填回见数问卷后提交。';
    code.value=saved.code;receipt.hidden=false;
    // Starting again is explicit; the server archives the old study only after
    // a new need is confirmed. The existing receipt and history remain intact.

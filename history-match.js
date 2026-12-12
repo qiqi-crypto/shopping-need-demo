@@ -32,21 +32,19 @@
       const manifest=await catalog.initialize();
       if(request!==sequence)return;
       controller=new AbortController();
-      const query=[description,byId('past-brand').value.trim()].filter(Boolean).join(' ').slice(0,300);
       const priceMatch = description.match(/(?:[¥￥]\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:元|块钱|块))/);
       const price = priceMatch ? Number(priceMatch[1] || priceMatch[2]) : null;
       const details = description.replace(priceMatch?.[0] || '', '').split(/[，,、；;。]/).map(s => s.trim()).filter(Boolean);
       const name = (details[0] || '').replace(/(?:价格|大约|大概|约)$/, '').trim();
       if (!name) { status.textContent='请补充商品名称。'; return; }
       const params = {scene:'moving',scope:'all',sort:'default',page:1};
-      const brand = byId('past-brand').value.trim();
-      const specific = [name,...details.slice(1),brand].filter(Boolean).join(' ');
+      const specific = [name,...details.slice(1)].filter(Boolean).join(' ');
       const bottle = /^(?:婴儿|宝宝|新生儿)?奶瓶$/.test(name);
       const terms = [...new Set([specific,name,...(bottle ? ['婴儿奶瓶','宽口径奶瓶'] : [])])];
       const results = await Promise.all(terms.map(term => catalog.search({...params,query:term},controller.signal)));
       const items = [...new Map(results.flatMap(result => result.items).map(item => [item.id,item])).values()];
       const normalize = text => text.toLowerCase().replace(/毫升/g,'ml').replace(/厘米/g,'cm').replace(/\s/g,'');
-      const traits = [...new Set([...details.slice(1),brand,...(description.match(/透明|玻璃|不锈钢|陶瓷|硅胶|塑料|黑色|白色|粉色|蓝色/g) || [])].map(normalize).filter(Boolean))];
+      const traits = [...new Set([...details.slice(1),...(description.match(/透明|玻璃|不锈钢|陶瓷|硅胶|塑料|黑色|白色|粉色|蓝色/g) || [])].map(normalize).filter(Boolean))];
       function score(item) {
         const text = normalize(item.title + JSON.stringify(item.attributes || {}));
         const matches = traits.filter(trait => text.includes(trait)).length;
@@ -69,7 +67,7 @@
         byId('confirm-next').textContent=count<5 ? '记下后，再描述 '+(5-count)+' 件买过的商品就能开始购物。' : '记下后就可以填写第一个购物需求，也可以继续补充商品。';
         byId('cancel-match').onclick=()=>dialog.close();
         byId('confirm-match').onclick=()=>{
-          selection={kind,itemId:p?.id||null,title:p?.title||'',shared:note.value.trim(),revision:manifest.revision,candidateIds:ids,query};
+          selection={kind,itemId:p?.id||null,title:p?.title||'',shared:note.value.trim(),revision:manifest.revision,candidateIds:ids,query:description};
           dialog.close();
           if(saveHistory()){
             const next=count<5 ? byId('past-item') : byId('history-next');
@@ -104,11 +102,9 @@
     status.textContent='正在匹配商品…';
     timer=setTimeout(search,550);
   }
-  for(const id of ['past-item','past-brand']){
-    const field=byId(id);
-    field.addEventListener('compositionstart',clear);
-    field.addEventListener('input',e=>{if(!e.isComposing)schedule();});
-    field.addEventListener('compositionend',schedule);
-  }
+  const field=byId('past-item');
+  field.addEventListener('compositionstart',clear);
+  field.addEventListener('input',e=>{if(!e.isComposing)schedule();});
+  field.addEventListener('compositionend',schedule);
   window.historyMatch={clear,restore,get:()=>selection,canSave:()=>!!selection||allowDescription};
 })();

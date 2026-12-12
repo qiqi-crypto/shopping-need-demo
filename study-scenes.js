@@ -1,5 +1,6 @@
 // The study scene stays fixed for one visit. Catalog search can still span all products.
 window.studyScenes = {
+  pets:{label:'宠物生活',situation:'安排宠物的日常生活。',needSuggestions:[],firstNeed:'第 1 件想买什么？'},
   moving: {
     label: '搬家安家',
     needSuggestions: ['枕头', '马克杯', '餐具套装', '晾衣架', '窗帘', '首饰盒', '茶盘', '折叠椅', '饭碗', '水桶', '浴帘', '毛巾', '靠垫', '收纳盒', '相框', '垃圾桶', '保温杯', '地垫', '床单'],

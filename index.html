@@ -44,6 +44,7 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 <style>#demo-switch,#route-card,#route-intro,#demo-switch-help~details,#step-6>.field,#step-6>.notice,#step-6>.actions,#view-toggle{display:none!important}</style><link rel="stylesheet" href="participant.css?v=history4"><style>
 .welcome{max-width:960px;margin:auto;padding:clamp(22px,4vw,48px);background:#fff4e7;border:1px solid #eadbc8;border-radius:22px;display:grid;grid-template-columns:1.25fr 1fr;gap:32px;align-items:center}.welcome[hidden]{display:none}.welcome h1{font-size:clamp(26px,3vw,40px);line-height:1.25}.welcome p{color:#584a3d}.welcome ol{list-style:decimal;padding:20px 24px 20px 46px;background:white;border-radius:14px;margin:0}.welcome li{padding:7px 0 7px 4px}.welcome small{display:block;color:#66594e}
 #match-confirm{width:min(440px,90vw);padding:26px;border:1px solid #ddd2c7;border-radius:16px;box-shadow:0 18px 70px #0003}#match-confirm::backdrop{background:#20180e80}#confirm-product{font-weight:600}#confirm-next{color:#66594e}@media(max-width:700px){.welcome{grid-template-columns:1fr;gap:18px}}
+[hidden]{display:none!important}#history-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin:16px 0}.history-product{position:relative;padding:12px;border:1px solid #ded4ca;border-radius:12px;display:grid;grid-template-rows:95px auto auto;gap:8px;cursor:pointer}.history-product:has(:checked){border-color:#a33f11;background:#fff6ed}.history-product input{position:absolute;left:8px;top:8px;width:20px;height:20px}.history-product img{width:100%;height:95px;object-fit:contain}.history-product span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}.history-product strong{color:#983809}#picked-list{padding-left:22px}#picked-list li{margin:10px 0}#picked-list select,#picked-list button{margin:3px 6px;padding:4px}#history-query{min-width:0;flex:1}#budget-section{margin-top:20px}
 </style></head>
 <body>
 <header>
@@ -51,10 +52,10 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
 
 </header>
 <main class="wrap">
-  <section id="first-visit-intro" class="welcome"><div><h1>如果现在要添置几样东西，你会先买什么？</h1><p>给自己定个预算，选一个贴近生活的场景。每次提交需求后，系统随机安排你自己逛或由购物助手帮你挑。全程模拟，无需付款。</p><button class="primary" id="jump-scenes" type="button">选个场景，开始逛 →</button></div><ol aria-label="参与步骤"><li><strong>定个购物计划</strong><small>选场景，为 8 个不同需求安排总预算。</small></li><li><strong>说说以前买过什么</strong><small>描述至少 5 件商品，从商城候选中认一认。</small></li><li><strong>从第一个需求开始</strong><small>每次体验 1–3 个需求，隔 3–7 天回来接着逛。</small></li></ol></section>
+  <section id="first-visit-intro" class="welcome"><div><h1>如果现在要添置几样东西，你会先买什么？</h1><p>领取你的生活场景，给接下来几次购物定个预算。每次提交需求后，系统随机安排你自己逛或由购物助手帮你挑。全程模拟，无需付款。</p><button class="primary" id="jump-scenes" type="button">开始我的购物计划 →</button></div><ol aria-label="参与步骤"><li><strong>定个购物计划</strong><small>在分到的场景里，为 8 个不同需求安排总预算。</small></li><li><strong>勾选以前买过的商品</strong><small>在商城里选至少 5 件自己买过或相似的商品。</small></li><li><strong>从第一个需求开始</strong><small>每次体验 1–3 个需求，隔 3–7 天回来接着逛。</small></li></ol></section>
   <section id="orders" class="panel body" style="margin:0 auto 24px;max-width:820px" hidden>
     <h1 id="orders-title" tabindex="-1">我的购物订单</h1><p id="order-status" role="status"></p><p id="saved-plan-note" class="hint" hidden></p><ol id="chosen-orders"></ol>
-    <details id="reported-orders" hidden><summary>我入组时填写的购买记录</summary><ul id="reported-list"></ul></details>
+    <details id="reported-orders" hidden><summary>我入组时确认的购买记录</summary><ul id="reported-list"></ul></details>
     
     <div class="return-actions"><button class="primary" id="resume-plan" type="button" hidden>继续购物</button><button class="secondary" id="retry-orders" type="button" hidden>重新读取</button></div>
   </section>
@@ -64,103 +65,34 @@ header{background:white;max-width:none;padding:20px max(24px,calc((100vw - 1180p
       <ol class="progress" aria-label="填写进度"><li><span>1</span>生活场景</li><li><span>2</span>买过什么</li><li><span>3</span>开始挑选</li></ol>
       <div class="body">
         <section id="step-life" aria-labelledby="title-life">
-          <div class="step-label">01 / 场景与预算</div><h2 id="title-life" tabindex="-1">选个你想体验的生活场景</h2>
-          <p class="lead">接下来几次购物都围绕这个场景。你最想先为哪件事做准备？</p>
-          <div class="life-grid" id="life-grid" aria-label="选择本次购物场景"></div>
-          <div class="field"><label for="plan-budget">你为整个购物计划预留多少元？</label>
+          <div class="step-label">01 / 场景与预算</div><h2 id="title-life" tabindex="-1">领取你的生活场景</h2><p class="lead">系统会分配一个生活场景，之后每次回来都可以围绕它提出新需求。</p>
+<button type="button" class="primary" id="claim-scene">领取我的场景</button>
+<div id="assigned-card" class="past-card" hidden><h3 id="assigned-title"></h3><p id="assigned-examples"></p></div>
+<div id="budget-section" hidden><div class="field"><label for="plan-budget">你为整个购物计划预留多少元？</label>
             <input id="plan-budget" class="plan-amount" type="number" inputmode="decimal" min="2000" max="10000000" step="0.01" required aria-describedby="plan-budget-hint">
             <p class="hint" id="plan-budget-hint">至少 2,000 元人民币，涵盖所有回访和 8 个需求。</p>
           </div>
-          <details><summary>每次怎么挑？下次怎么回来？</summary><p>每个新需求提交后，由系统随机安排自己搜索或购物助手查找，8 个需求中两种方式各用至少 3 次。每个需求最多选一件，都不选也算完成。做完 1–2 个可以提前结束，当次最多做 3 个。</p><p>通过见数参与时，每访结束请把本次完成码填回当期问卷。收到下一期邀请后，尽量在同一浏览器打开商城。换设备或浏览器前，可在记录设置中复制个人记录码，下次用它恢复订单。超过 7 天也能回来。</p></details>
+          </div><details><summary>每次怎么挑？下次怎么回来？</summary><p>每个新需求提交后，由系统随机安排自己搜索或购物助手查找，8 个需求中两种方式各用至少 3 次。每个需求最多选一件，都不选也算完成。做完 1–2 个可以提前结束，当次最多做 3 个。</p><p>通过见数参与时，每访结束请把本次完成码填回当期问卷。收到下一期邀请后，尽量在同一浏览器打开商城。换设备或浏览器前，可在记录设置中复制个人记录码，下次用它恢复订单。超过 7 天也能回来。</p></details>
           <p id="life-error" class="error" role="alert" hidden>请先选择本次购物的场景。</p>
-          <div class="return-actions"><button class="primary" id="life-next">下一步：填写购买记录 →</button></div>
+          <div class="return-actions"><button class="primary" id="life-next" hidden>下一步：勾选买过的商品 →</button></div>
 
         </section>
         <section id="step-history" aria-labelledby="title-history" hidden>
-          <div class="step-label">02 / 了解你的喜好</div><h2 id="title-history" tabindex="-1">以前买过哪些？</h2><p class="lead" id="history-context"></p>
-          <p id="order-image-error" class="error" role="alert" hidden></p>
-          <div id="history-manual-panel">
-          <div id="history-list" class="history-list" aria-live="polite"></div>
-          <form id="history-form" novalidate>
-            <div class="history-editor"><div class="field"><label for="past-item">你买过什么？</label><p class="hint" id="past-item-hint">先写商品名称，再写记得的细节，比如颜色、容量或尺寸、材质，以及当时大约花了多少钱。只写记得的就好。</p><textarea id="past-item" rows="2" maxlength="250" aria-describedby="past-item-hint" placeholder="例如：婴儿奶瓶，240 毫升，透明玻璃，约 120 元"></textarea></div>
-            <p id="match-status" role="status"></p><div id="match-output"></div><p id="history-error" class="error" role="alert" hidden></p><div class="actions history-actions"><button type="button" class="ghost" id="history-cancel">清空这件</button><button class="secondary" id="history-save" type="submit">记下这件</button></div></div>
-          </form>
-          <p class="hint" id="history-count">请按从近到远的顺序，填写至少 5 件买过的商品。</p></div>
-          <div class="actions"><button class="secondary" id="history-back">← 换个场景</button><button class="primary" id="history-next">继续，填写第一件需求 →</button></div>
-
-        </section>
+          <div class="step-label">02 / 了解你的喜好</div><h2 id="title-history" tabindex="-1">以前买过哪些？</h2><p class="lead">请从商城勾选至少 5 件以前买过的商品。有相似款也可以选，再注明「买过这款」或「买过相似款」。</p>
+<div id="history-panel"><form id="history-search" class="return-actions"><label for="history-query">搜索全库商品</label><input type="search" id="history-query" maxlength="250" placeholder="输入商品名称，例如保温杯"><button class="secondary">搜索</button></form>
+<p id="history-search-status" class="hint" role="status"></p><div id="history-products"></div><div class="return-actions" id="history-pages" hidden><button id="history-prev">上一页</button><span id="history-page-number"></span><button id="history-more">下一页</button></div>
+<h3 id="history-count" aria-live="polite">已选 0 件</h3><ul id="picked-list"></ul>
+<div class="return-actions"><button type="button" class="secondary" id="history-back">上一步</button><button class="primary" id="history-next" disabled>确认购买记录，填写第一个需求 →</button></div></div><p class="error" id="order-image-error" role="alert" hidden></p></section>
       </div>
     </div>
   </div>
 </main>
-<dialog id="match-confirm" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-product"></p><label id="similar-notes" hidden>哪里相似？（选填）<input id="confirm-note" type="text" maxlength="120" placeholder="比如颜色、容量或材质"></label><p id="confirm-next"></p><div class="return-actions"><button class="primary" type="button" id="confirm-match">确认并记下这件</button><button type="button" class="secondary" id="cancel-match">返回重新选</button></div></dialog>
-<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit4"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="human-catalog-loader.js?v=history1"></script><script src="history-match.js?v=description2"></script><script src="order-summary.js?v=orders1"></script><script src="study-scenes.js?v=sports1"></script>
+<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit4"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="visit-telemetry.js?v=telemetry2"></script><script src="human-catalog-loader.js?v=history1"></script><script src="order-summary.js?v=orders1"></script><script src="study-scenes.js?v=scene101"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const NOW = () => new Date().toISOString();
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-const lifeScenes=window.studyScenes;
-
-let selectedLife=null,pastItems=[],historyEditId=null,historyNextId=1;
-function lifeContext(){
- const scene=lifeScenes[selectedLife];
- return {id:selectedLife,label:scene?.label||'',detail:scene?.situation||null,other:'',reason:scene?.situation||'',design:'month-scenes-v3'};
-}
-function renderLife(){
- $('life-grid').replaceChildren(...Object.entries(lifeScenes).map(([id,scene])=>{
-  const card=document.createElement('button');card.type='button';card.className='scene-card life-card';card.dataset.scene=id;card.id='select-scene-'+id;
-  card.setAttribute('aria-pressed',String(selectedLife===id));
-  const title=document.createElement('strong');title.textContent=scene.label;
-  const description=document.createElement('span');description.className='situation';description.textContent=scene.situation;
-  const examples=document.createElement('span');examples.className='scene-examples';examples.textContent='例如：'+scene.examples;
-  card.append(title,description,examples);
-  card.onclick=()=>{selectedLife=id;$('life-error').hidden=true;renderLife();$('life-grid').querySelector('[data-scene="'+id+'"]').focus();};
-  return card;
- }));
-}
-function historyDraft(){
- const old=pastItems.find(x=>x.id===historyEditId);
- return {name:$('past-item').value.trim(),brand:old?.brand||'',bought:old?.bought||'self',used:old?.used||'unknown',orderState:old?.orderState||'unknown',rating:'unknown',reason:old?.reason||'',approximateTime:old?.approximateTime||'',repeat:old?.repeat||'unknown',recipient:old?.recipient||'unknown',reference:old?.reference||'',productMatch:window.historyMatch.get()};
-}
-function historyDirty(){return Boolean(historyEditId||$('past-item').value.trim());}
-function resetHistoryEditor(){historyEditId=null;window.historyMatch.clear();$('history-form').reset();$('history-error').hidden=true;$('history-save').textContent='记下这件';$('history-cancel').textContent='清空这件';}
-function saveHistory(){
- const d=historyDraft();let error='';
- if(!d.name&&!d.reference)error='请描述你买过的商品。';
- if(d.reference){try{const u=new URL(d.reference);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error();}catch{error='请输入完整的商品链接，以 http:// 或 https:// 开头。';}}
- if(error){$('history-error').textContent=error;$('history-error').hidden=false;return false;}
- if(!window.historyMatch.canSave()){ $('history-error').textContent='请等候选出现，然后选一款或选择都不符合。';$('history-error').hidden=false;return false; }
- const old=pastItems.find(x=>x.id===historyEditId);
- const item={...d,id:historyEditId||'history-'+historyNextId++,context:old?old.context:lifeContext(),reportedAt:NOW(),provenance:'self_report',verification:'self_report',catalogItemId:d.productMatch?.kind==='exact'?d.productMatch.itemId:null,matchStatus:d.productMatch?.kind||'unmatched',historicalCandidates:null,historicalExposure:null,decisionSource:'unknown'};
- if(historyEditId)pastItems=pastItems.map(x=>x.id===historyEditId?item:x);else pastItems.push(item);
- resetHistoryEditor();renderHistory();return true;
-}
-function renderHistory(){
- $('history-context').textContent='请提供最近买过的商品。输入一件商品的描述，稍停片刻就会看到匹配的候选。请选择最接近的一款；都不像也可以保留描述。以前买过的商品不计入本次预算。';
- $('history-count').textContent='已填写 '+pastItems.length+' 件 · 请按从近到远填写至少 5 件。';
- $('history-list').replaceChildren(...pastItems.map(item=>{const box=document.createElement('div');box.className='past-card';box.innerHTML='<div class="past-title"><strong>'+esc(item.name||'已提供商品链接')+'</strong><span>'+esc(item.brand||'')+'</span></div>'+(item.reference?'<p>'+esc(item.reference)+'</p>':'');
- const match=item.productMatch;
- if(match){const note=document.createElement('p');note.textContent=match.kind==='exact'?'已确认同款 · '+match.title:match.kind==='similar'?'相似款 · '+match.title+(match.shared?'（'+match.shared+'）':''):'保留原始描述';box.append(note);}
- const actions=document.createElement('div');actions.className='past-actions';
- const edit=document.createElement('button');edit.type='button';edit.className='ghost';edit.textContent=match?'修改':'修改并查看候选';edit.addEventListener('click',()=>{if(historyDirty()&&!saveHistory())return;historyEditId=item.id;$('past-item').value=item.name;window.historyMatch.restore(item.productMatch);$('history-save').textContent='保存修改';$('history-cancel').textContent='取消修改';$('past-item').focus();});
- const remove=document.createElement('button');remove.type='button';remove.className='ghost';remove.textContent='移除';remove.addEventListener('click',()=>{pastItems=pastItems.filter(x=>x.id!==item.id);if(historyEditId===item.id)resetHistoryEditor();renderHistory();});
- actions.append(edit,remove);box.append(actions);return box;}));
-
-}
-async function leaveHistory(){
- $('order-image-error').hidden=true;
- if(historyDirty()&&!saveHistory())return;
- if(pastItems.length<5){$('order-image-error').textContent='请再补充 '+(5-pastItems.length)+' 件最近买过的商品。';$('order-image-error').hidden=false;return;}
- $('history-next').disabled=true;
- try{
-  const history={context:lifeContext(),method:'manual',items:pastItems,screenshotCount:0,status:'provided',capturedAt:NOW(),transcriptionStatus:'not_required'};
-  const draft={id:crypto.randomUUID(),owner:window.rsIdentity.get()?.participant_id||null,history,totalBudget:$('plan-budget').valueAsNumber};
-  sessionStorage.setItem('rs_plan_draft_v1',JSON.stringify(draft));
-  location.href='moving.html?v=visit3&entry='+encodeURIComponent(draft.id);
- }catch(e){$('order-image-error').textContent=e.message;$('order-image-error').hidden=false;}finally{$('history-next').disabled=false;}
-}
 
 function setStep(step){
  const first=step==='life';
@@ -174,17 +106,12 @@ function setStep(step){
  window.rsVisitEvent?.('questionnaire_step',{step});
  $('title-'+step).focus({preventScroll:true});window.scrollTo(0,0);
 }
-$('jump-scenes').onclick=()=>$('life-grid').querySelector('button').focus();
-$('life-next').onclick=()=>{
- if(!lifeScenes[selectedLife]){$('life-error').hidden=false;return;}
- if(!$('plan-budget').reportValidity())return;
- renderHistory();setStep('history');
-};
 $('return-visit').onclick=()=>$('identity-connect').click();
 $('resume-plan').onclick=()=>location.href='moving.html?resume=1';
 let loadNumber=0;
 async function showSavedPlan(event){
  const load=++loadNumber,owner=window.rsIdentity.get()?.participant_id;
+ $('orders-title').textContent='我的购物订单';
  const current=()=>load===loadNumber&&owner===window.rsIdentity.get()?.participant_id;
  $('first-visit-intro').hidden=!!owner;$('reported-orders').open=false;
  $('orders').hidden=!owner;$('resume-plan').hidden=true;$('saved-plan-note').hidden=true;
@@ -216,6 +143,8 @@ async function showSavedPlan(event){
     $('order-status').textContent=choices.size?'以前选购的商品':'还没有已完成的订单。';
    }
    const c=a.context||{};
+   const myScene=c.confirmedNeed?.lifeContext?.label;
+   if(myScene)$('orders-title').textContent='我的购物订单 · '+myScene;
    for(const item of c.reportedHistory||c.confirmedNeed?.reportedHistory||[]){
     line($('reported-list'),[item.name||item.reference,item.brand].filter(Boolean).join(' · '));
    }
@@ -241,11 +170,7 @@ async function showSavedPlan(event){
 }
 $('retry-orders').onclick=showSavedPlan;
 window.addEventListener('rs-identity-changed',showSavedPlan);showSavedPlan();
-$('history-form').addEventListener('submit',e=>{e.preventDefault();saveHistory();});
-$('history-cancel').addEventListener('click',()=>{resetHistoryEditor();});
-$('history-next').addEventListener('click',()=>leaveHistory());
-$('history-back').addEventListener('click',()=>{if(historyDirty()&&!saveHistory())return;renderLife();setStep('life');});
-renderLife();setStep('life');
-</script>
+setStep('life');
+</script><script src="shopping-onboarding.js?v=scene101a"></script>
 </body>
 </html>

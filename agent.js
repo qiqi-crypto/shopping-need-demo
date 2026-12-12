@@ -131,7 +131,7 @@ el('export').onclick=async()=>{try{const data=await(await api('/api/sessions/'+r
 const entryScene=new URLSearchParams(location.search).get('scene');if(entryScene)el('scene').value=entryScene;
 if(window.rsStudyAssignment?.protocol==='shopping-sequential-v1'){
  const scene=window.rsStudyAssignment.context.confirmedNeed.lifeContext.id;
- el('scene').replaceChildren(new Option(window.studyScenes[scene].label,scene,true,true));
+ el('scene').replaceChildren(new Option(window.rsStudyAssignment.context.confirmedNeed.lifeContext.label||window.studyScenes[scene]?.label||scene,scene,true,true));
  el('scene').disabled=true;
 }
 let need=null;try{need=JSON.parse(sessionStorage.getItem('rs_need_handoff_v1'));}catch{}

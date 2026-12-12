@@ -22,7 +22,8 @@
   seenOwner=owner;if(!submitting)restore();
  });
  function showScene(context,tasks=[]){
-  const scene=window.studyScenes[context?.confirmedNeed?.lifeContext?.id];
+  const life=context?.confirmedNeed?.lifeContext;
+  const scene=life?.scenario_id?{label:life.label,situation:'本次与后续购物都围绕这个场景。',needSuggestions:life.suggestions}:window.studyScenes[life?.id];
   $('plan-title').textContent=scene?scene.label+'购物计划':'我的购物计划';
   $('plan-situation').textContent=scene?.situation||'';
   const completed=tasks.filter(task=>task.completed_at).map(task=>String(task.need||'').replace(/\s/g,''));
@@ -123,7 +124,7 @@
   showScene({confirmedNeed:{lifeContext:scene}});
   $('dashboard').hidden=false;
   $('budget-summary').hidden=true;$('history-box').hidden=true;$('finish-box').hidden=true;
-  $('task-title').textContent=window.studyScenes[scene.id].firstNeed;
+  $('task-title').textContent=scene.scenario_id?'第 1 件想买什么？':window.studyScenes[scene.id].firstNeed;
   // Drafts from the previous entry page have shopping history but no chosen budget.
   if(!(draft?.totalBudget>=2000)&&!$('draft-total-budget')){
    const label=document.createElement('label');

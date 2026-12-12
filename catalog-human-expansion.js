@@ -109,14 +109,19 @@ function consider(id,reason,snapshot=displayState(),comparisonGroup=null) {
 function renderSceneTabs() {
  $('scene-heading').textContent='全库商品';
  $('scene-description').textContent='按关键词和价格查找各类商品。';
- $('scene-tabs').textContent=window.studyScenes[scene]?.label || SCENES[scene];
+ $('scene-tabs').textContent=window.rsStudyAssignment?.context?.confirmedNeed?.lifeContext?.label || window.studyScenes[scene]?.label || SCENES[scene];
 }
 function highlights(p){return Object.entries(attributesOf(p)).filter(([k,v])=>/材质|品牌|容量|尺寸|规格|适用对象/.test(k)&&v.length<=3).slice(0,2).map(([k,v])=>k+'：'+v.join(' / '));}
+const recommender=!agentBrowserMode && window.rsStudyAssignment?.arm==='self_browser' && window.mountShoppingRecommendations?.({
+ loader:{restore:async ids=>{await humanLoader.restore(ids);return ids.map(id=>itemMap.get(id)).filter(Boolean);}},
+ open:(id,context)=>openItem(id,{...displayState(),...context}),record:event,active:()=>session?.status==='open'
+});
 function render(){renderSceneTabs();renderProducts();}
 async function renderProducts(){
  const serial=++renderSerial;searchAbort?.abort();searchAbort=new AbortController();
  document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sort===sort)));
  const requested={scene,scope:searchScope,group,query,sort,page,...priceBounds};
+ if(recommender)recommender.update(requested);
  observer?.disconnect();$('product-grid').inert=true;$('product-grid').setAttribute('aria-busy','true');$('product-grid').querySelectorAll('button').forEach(b=>b.disabled=true);
  $('pagination').querySelectorAll('button').forEach(b=>b.disabled=true);
  $('result-count').textContent='正在查找商品…';

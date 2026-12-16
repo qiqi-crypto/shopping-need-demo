@@ -1,0 +1,197 @@
+(()=>{
+ const $=id=>document.getElementById(id),status=$('status');
+ const params=new URLSearchParams(location.search);
+ const identity=window.rsIdentity;
+ const draftKey='rs_plan_draft_v1';
+ let state=null,initial=null,requestId=null,draft=null,submitting=false,readVersion=0,seenOwner=identity.get()?.participant_id;
+ try{
+  const stored=JSON.parse(sessionStorage.getItem(draftKey));
+  if(stored?.id&&stored.id===params.get('entry'))draft=stored;
+ }catch{}
+ try{initial=JSON.parse(sessionStorage.getItem('rs_need_handoff_v1')||'null');}catch{}
+ const money=n=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(n);
+ function setBusy(button,busy){button.disabled=busy;}
+ function error(e){status.textContent=e?.message||'暂时无法连接，请重试。';}
+ function canStart(){
+  if(draft)return !draft.owner||draft.owner===identity.get()?.participant_id;
+  return params.get('v')==='month1'&&!initial?.sequential&&!!window.studyScenes[initial?.confirmedNeed?.lifeContext?.id];
+ }
+ window.addEventListener('rs-identity-changed',()=>{
+  const owner=identity.get()?.participant_id;
+  if(seenOwner&&seenOwner!==owner){location.replace('index.html');return;}
+  seenOwner=owner;if(!submitting)restore();
+ });
+ function showScene(context,tasks=[]){
+  const life=context?.confirmedNeed?.lifeContext;
+  const scene=life?.scenario_id?{label:life.label,situation:life.story||'本次与后续购物都围绕这个场景。',needSuggestions:life.suggestions}:window.studyScenes[life?.id];
+  $('plan-title').textContent=scene?scene.label+'购物计划':'我的购物计划';
+  $('plan-situation').textContent=scene?.situation||'';
+  const completed=tasks.filter(task=>task.completed_at).map(task=>String(task.need||'').replace(/\s/g,''));
+  const suggestions=(scene?.needSuggestions||[]).filter(label=>!completed.some(need=>need.includes(label) || (label==='跑步腰包'&&need.includes('腰包')))).slice(0,12);
+  $('need-examples').hidden=!suggestions.length;
+  const field=$('need');
+  $('need-options').replaceChildren(...suggestions.map(label=>{
+   const button=document.createElement('button');
+   button.type='button';button.id='need-example-'+context.confirmedNeed.lifeContext.id+'-'+label;
+   button.textContent=label;
+   button.onclick=()=>{
+    const text=field.value.trim();
+    const previous=suggestions.find(item=>text===item||text.startsWith(item+'，'));
+    const detail=previous?text.slice(previous.length).replace(/^，/,''):text;
+    const value=detail?label+'，'+detail:label;
+    if(value.length>field.maxLength){field.focus();return;}
+    field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.focus();field.setSelectionRange(value.length,value.length);
+   };
+   return button;
+  }));
+ }
+ showScene(initial);
+ function goActive(a,startAgent=false){
+  if(startAgent&&a.arm==='agent_browser')sessionStorage.setItem('rs_launch_agent',JSON.stringify([identity.get().participant_id,a.assigned_at,a.round_index]));
+  if(a.context)sessionStorage.setItem('rs_need_handoff_v1',JSON.stringify(a.context));
+  sessionStorage.setItem('rs_study_entry',JSON.stringify(a));
+  location.replace((a.arm==='agent_browser'?'agent.html':'catalog.html')+'?scene='+encodeURIComponent(a.context?.confirmedNeed?.lifeContext?.id||'baby'));
+ }
+ function localTime(iso){return new Date(iso).toLocaleString('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+ async function showReceipt(a){
+  const panel=$('wave-receipt');panel.hidden=true;$('retry-wave').hidden=true;
+  if(!['waiting','due','finished'].includes(a.visit?.phase))return;
+  const receipt=await identity.request('/api/participant/sequential/visit-code',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count});
+  if(state!==a)return;
+  $('wave-code').value=receipt.code;
+  $('copy-wave-status').textContent='';panel.hidden=false;
+ }
+ $('wave-record-settings').onclick=()=>$('identity-connect').click();
+ $('copy-wave').onclick=async()=>{
+  const field=$('wave-code');
+  try{await navigator.clipboard.writeText(field.value);$('copy-wave-status').textContent='已复制，请填回本期问卷。';}
+  catch{field.focus();field.select();$('copy-wave-status').textContent='请复制选中的完成码。';}
+ };
+ function showVisit(a){
+  const loadReceipt=()=>showReceipt(a).catch(e=>{if(state===a){error(e);$('retry-wave').hidden=false;}});
+  $('retry-wave').onclick=loadReceipt;loadReceipt();
+  const v=a.visit,card=$('visit-card');
+  if(!card)return;
+  card.hidden=!v||!a.task_count||v.phase==='finished';
+  if(card.hidden)return;
+  const waiting=v.phase==='waiting',due=v.phase==='due';
+  $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 个需求';
+  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回来继续。请把本次完成码填回当期见数问卷。下次用同一浏览器可继续购物。逾期也可以继续。':
+    due?'打开下方表单写下新需求。本次最多完成 '+Math.min(3,8-a.task_count)+' 个，沿用上次的剩余预算。':'可以点「今天先到这里」保存进度，也可以继续完成最多 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
+  $('end-visit').hidden=v.phase!=='open';
+  if(waiting)$('task-form').hidden=true;
+ }
+ if($('end-visit'))$('end-visit').onclick=async()=>{
+  $('end-visit').disabled=true;
+  try{render(await identity.request('/api/participant/sequential/end-visit',{study_id:state.assigned_at,first_round:state.visit.first_round,last_round:state.task_count}));}
+  catch(e){error(e);}finally{$('end-visit').disabled=false;}
+ };
+
+ window.addEventListener('pageshow',e=>{if(e.persisted&&!submitting)restore();});
+ window.addEventListener('focus',()=>{if(state?.visit?.phase==='waiting'&&!submitting)restore();});
+ function render(a){
+  status.textContent='';state=a;showScene(a.context,a.tasks);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
+  if(a.arm){goActive(a);return;}
+  $('dashboard').hidden=false;
+  $('home-link').hidden=true;
+  $('task-title').textContent='第 '+(a.task_count+1)+' 件想买什么？';
+  $('budget-summary').hidden=!a.task_count;
+  $('history-box').hidden=!a.task_count;$('finish-box').hidden=!a.task_count;
+  $('budget-total').textContent=money(a.budget);$('budget-spent').textContent=a.remaining===null?'部分价格待确认':money(a.spent||0);
+  $('budget-remaining').textContent=a.remaining===null?'部分价格待确认':money(a.remaining);
+  $('task-count').textContent='（'+a.task_count+' / 8）';
+  if(!window.rsOrders.render($('tasks'),a.tasks||[],a.budget))$('tasks').textContent='还没有完成购物需求。';
+  const balanced=a.allocation_rule==='balanced8_v1',counts=a.mode_counts||{},self=counts.self_browser||0,agent=counts.agent_browser||0;
+  $('mode-counts').textContent=balanced?'自己搜索 '+self+' 次 · 购物助手 '+agent+' 次；两种方式各至少 3 次。':'你之前开始的体验仍按原规则进行：完成 5 至 8 个需求。';
+  $('task-form').hidden=a.task_count>=8;$('finish').disabled=balanced?(a.task_count!==8||self<3||agent<3):a.task_count<5;
+  if(balanced){
+   if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
+   else $('finish-hint').textContent='还需完成 '+(8-a.task_count)+' 个不同需求；自己搜索还需至少 '+Math.max(0,3-self)+' 次，购物助手还需至少 '+Math.max(0,3-agent)+' 次。'+(self>=5?' 自己搜索已用满 5 次，接下来请选择购物助手。':agent>=5?' 购物助手已用满 5 次，接下来请选择自己搜索。':'');
+  }else if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
+  else if(a.task_count>=5)$('finish-hint').textContent='你可以结束体验，也可以继续添加需求，最多 8 个。';
+  else $('finish-hint').textContent='还需完成 '+(5-a.task_count)+' 个需求，之后可以结束体验；最多可完成 8 个。';
+  showVisit(a);
+  if(!a.task_count&&a.context?.confirmedNeed?.currentWords){$('need').value=a.context.confirmedNeed.currentWords.want||'';$('item-budget').value=a.context.confirmedNeed.currentWords.budget||'';}
+ }
+ function renderFirst(){
+  if(!canStart()){
+   status.textContent='请先选择购物场景并填写购买记录。';$('home-link').hidden=false;
+   return;
+  }
+  const scene=draft?.history.context||initial.confirmedNeed.lifeContext;
+  showScene({confirmedNeed:{lifeContext:scene}});
+  $('dashboard').hidden=false;
+  $('budget-summary').hidden=true;$('history-box').hidden=true;$('finish-box').hidden=true;
+  $('task-title').textContent=scene.scenario_id?'第 1 件想买什么？':window.studyScenes[scene.id].firstNeed;
+  const previous=draft?draft.answers:initial.confirmedNeed.currentWords;
+  $('need').value=previous?.want||'';$('item-budget').value=previous?.budget||'';
+ }
+ async function restore(){
+  const version=++readVersion;$('retry').hidden=true;$('home-link').hidden=true;$('resume-old').hidden=true;
+  $('dashboard').hidden=true;status.textContent='';
+  if(!identity.get()){renderFirst();return;}
+  try{
+   const a=await identity.request('/api/participant/study');
+   if(version!==readVersion||submitting)return;
+   const samePlan=draft?a.context?.entryId===draft.id:a.context?.confirmedNeed?.confirmedAt===initial?.confirmedNeed?.confirmedAt;
+   if(a.completed&&canStart()&&!samePlan){renderFirst();return;}
+   if(a.protocol==='shopping-sequential-v1'){render(a);return;}
+   if(a.completed){location.replace('completed.html');return;}
+   status.textContent='你还有一次购物体验待完成。';$('resume-old').hidden=false;$('resume-old').onclick=()=>goActive(a);
+  }catch(e){
+   if(version!==readVersion||submitting)return;
+   if(e.status===404){renderFirst();return;}
+   error(e);$('retry').hidden=false;
+  }
+ }
+ $('retry').onclick=restore;
+ function firstContext(want,budget){
+  if(!draft){
+   const confirmedNeed={...initial.confirmedNeed,lifeContext:{...initial.confirmedNeed.lifeContext,design:'month-scenes-v3'},
+    currentWords:{...initial.confirmedNeed.currentWords,want,budget}};
+   return {...initial,confirmedNeed,totalBudgetSource:'research_team'};
+  }
+  const history=draft.history;
+  const source={method:history.method,screenshotCount:0,transcriptionStatus:'not_required'};
+  const words={want,budget,reason:'',timing:null,stage:null,withoutStudy:null};
+  return {entryId:draft.id,totalBudgetSource:'research_team',reportedHistory:history.items,reportedHistorySource:source,feedbacks:[],notVerifiedSourceLabel:true,
+   confirmedNeed:{lifeContext:{...history.context,design:'month-scenes-v3'},reportedHistory:history.items,reportedHistorySource:source,historyStatus:'provided',
+    historyBeforeCurrentNeed:history,initialBeforeAttributeGuidance:{...words,capturedAt:draft.confirmedAt},currentWords:words,
+    confirmedAt:draft.confirmedAt,finalNote:''}};
+ }
+ async function createPlan(want,budget){
+  await identity.ensure();
+  if(!canStart())throw Error('个人记录已改变，请返回首页重新进入。');
+  if(draft){
+   draft.owner=identity.get().participant_id;draft.answers={want,budget};draft.confirmedAt=draft.confirmedAt||new Date().toISOString();
+   sessionStorage.setItem(draftKey,JSON.stringify(draft));
+  }
+  await window.rsLinkVisit?.();
+  const context=await window.purchaseHistory.submit(firstContext(want,budget));
+  const plan=await identity.request('/api/participant/sequential/start',{context});
+  // Another tab may already have started a different visit. Resume that visit
+  // without submitting this form's item to it.
+  if(plan.arm||plan.task_count||plan.context?.confirmedNeed?.confirmedAt!==context.confirmedNeed.confirmedAt){render(plan);return false;}
+  state=plan;sessionStorage.removeItem('rs_restart_completed_study');
+  return true;
+ }
+ $('task-form').onsubmit=async e=>{
+  e.preventDefault();if(submitting)return;
+  status.textContent='';const need=$('need').value.trim(),budget=$('item-budget').value.trim();
+  if(!need){status.textContent='请先填写这次想买什么。';return;}
+  submitting=true;
+  const form=e.currentTarget;
+  form.inert=true;form.setAttribute('aria-busy','true');
+  status.textContent='正在保存需求并进入购物…';
+  requestId=requestId||crypto.randomUUID();setBusy($('start-task'),true);
+  try{
+   if(!state&&!await createPlan(need,budget))return;
+   const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:'random'});
+   if(draft&&JSON.parse(sessionStorage.getItem(draftKey)||'null')?.id===draft.id)sessionStorage.removeItem(draftKey);
+   requestId=null;if(a.arm)goActive(a,true);else render(a);
+  }catch(e){form.inert=false;error(e);}finally{form.inert=false;form.removeAttribute('aria-busy');submitting=false;setBusy($('start-task'),false);}
+ };
+ $('finish').onclick=async()=>{status.textContent='';setBusy($('finish'),true);try{const a=await window.rsIdentity.request('/api/participant/sequential/finish',{});if(a.completed)location.href='completed.html?v=20261126-balanced1';}catch(e){error(e);setBusy($('finish'),false);}};
+ restore();
+})();

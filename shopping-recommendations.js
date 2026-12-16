@@ -20,6 +20,38 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
  }
  prev.onclick=()=>move(-1);next.onclick=()=>move(1);
  grid.addEventListener('scroll',sync,{passive:true});
+ // Native touch and trackpad scrolling stay in the browser.
+ let drag=null,suppressClick=false;
+ grid.addEventListener('dragstart',e=>e.preventDefault());
+ grid.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='mouse'||e.button!==0||!e.target.closest('.recommendation-card'))return;
+   suppressClick=false;
+   drag={id:e.pointerId,x:e.clientX,start:grid.scrollLeft,moved:false};
+ });
+ grid.addEventListener('pointermove',e=>{
+   if(drag?.id!==e.pointerId)return;
+   if(!(e.buttons&1)){finishDrag(e);return;}
+   const dx=e.clientX-drag.x;
+   if(!drag.moved){
+     if(Math.abs(dx)<6)return;
+     grid.setPointerCapture(e.pointerId);
+     drag.moved=true;
+     grid.classList.add('dragging');
+   }
+   grid.scrollLeft=drag.start-dx;
+ });
+ function finishDrag(e){
+   if(drag?.id!==e.pointerId)return;
+   suppressClick=drag.moved;
+   drag=null;
+   grid.classList.remove('dragging');
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(type,finishDrag);
+ grid.addEventListener('pointerleave',e=>{if(!drag?.moved)finishDrag(e);});
+ grid.addEventListener('click',e=>{
+   if(suppressClick&&e.detail){e.preventDefault();e.stopPropagation();}
+   suppressClick=false;
+ },true);
  new ResizeObserver(sync).observe(grid);
  function clear(){
    started=false;controls.hidden=true;++serial;clearTimeout(timer);observer?.disconnect();panel.hidden=true;grid.replaceChildren();

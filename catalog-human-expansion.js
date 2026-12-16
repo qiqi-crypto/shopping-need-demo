@@ -121,7 +121,11 @@ async function renderProducts(){
  const serial=++renderSerial;searchAbort?.abort();searchAbort=new AbortController();
  document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sort===sort)));
  const requested={scene,scope:searchScope,group,query,sort,page,...priceBounds};
- if(recommender)recommender.update(requested);
+ if(recommender){
+   recommender.update(requested);
+   $('show-recommendations').hidden=false;
+   $('show-recommendations').onclick=()=>$('personal-recommendations').scrollIntoView({block:'center'});
+ }
  observer?.disconnect();$('product-grid').inert=true;$('product-grid').setAttribute('aria-busy','true');$('product-grid').querySelectorAll('button').forEach(b=>b.disabled=true);
  $('pagination').querySelectorAll('button').forEach(b=>b.disabled=true);
  $('result-count').textContent='正在查找商品…';
@@ -175,7 +179,7 @@ async function openItem(id,context={...displayState(),entry_source:'search_resul
  $('choose-item').dataset.cart=id;$('choose-item').onclick=()=>toggleCart(id);updateCart();
  $('detail-body').querySelectorAll('[data-variant]').forEach(el=>el.onchange=()=>{variants[el.dataset.variant]=el.value;event('variant_change',{item_id:id,attribute:el.dataset.variant,value:el.value,combination_verified:false});});
  if(!history.state?.detail)history.pushState({detail:id},'',location.pathname+location.search+'#item='+encodeURIComponent(id));
- $('detail-dialog').showModal();if(p.scene==='global')$('buyer-reviews').textContent='暂无评价记录。';else window.showProductReviews?.($('buyer-reviews'),id,meta=>{if(currentItem===id&&session.status==='open')event('detail_section_toggle',{item_id:id,section:'买家评价',open:true,trigger:'content_loaded',visibility:'not_measured',...meta});});
+ $('detail-dialog').showModal();window.showProductReviews?.($('buyer-reviews'),id,meta=>{if(currentItem===id&&session.status==='open')event('detail_section_toggle',{item_id:id,section:'买家评价',open:true,trigger:'content_loaded',visibility:'not_measured',...meta});});
  $('detail-body').querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>event('detail_section_toggle',{item_id:id,section:d.querySelector('summary')?.textContent,open:d.open}))); 
 }
 function closeDialog(id){if(id==='detail-dialog'&&detailScrollTimer)recordDetailScroll();if(id==='detail-dialog')++detailSerial;if(id==='detail-dialog'&&history.state?.detail){history.back();return;}$(id).close();event('back_or_close',{from:id,item_id:id==='detail-dialog'?currentItem:null});}

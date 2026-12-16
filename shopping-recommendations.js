@@ -7,6 +7,8 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
  }
  async function update(filters){
    clear();const ticket=serial;
+   panel.hidden=false;
+   panel.querySelector('[role=status]').textContent='正在读取你的推荐…';
    async function fetchList(){
      if(ticket!==serial||!active())return;
      try{
@@ -14,7 +16,10 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
        for(const key of ['min_price','max_price'])if(filters[key]!=null)params.set(key,filters[key]);
        const result=await window.rsIdentity.request('/api/participant/shopping/recommendations?'+params);
        if(ticket!==serial||!active())return;
-       if(result.status==='no_history')return;
+       if(result.status==='no_history'){
+         panel.querySelector('[role=status]').textContent='还没有已确认的历史商品。';
+         return;
+       }
        panel.hidden=false;
        const message=panel.querySelector('[role=status]');
        if(result.status==='preparing'){
@@ -24,9 +29,11 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
        const ids=result.items.map(row=>row.item_id);
        const data=await loader.restore(ids);
        if(ticket!==serial||!active())return;
-       grid.replaceChildren();message.textContent='';
+       grid.replaceChildren();
+       message.textContent=result.history_only?'当前搜索没有匹配的个人推荐，以下是价格范围内的历史偏好推荐。':'';
+
        const source={entry_source:'recommendation',source:'amazon_review_cf',model_version:result.model_version,history_hash:result.history_hash,
-         query:result.query,max_price:result.max_price,catalog_revision:result.catalog_revision,available_item_ids:ids};
+         history_only:!!result.history_only,query:result.query,max_price:result.max_price,catalog_revision:result.catalog_revision,available_item_ids:ids};
        const positions=new Map(result.items.map((row,i)=>[row.item_id,{item_id:row.item_id,result_position:i+1,page_position:i+1,candidate_rank:row.candidate_rank}]));
        const exposed=new Set();
        observer=new IntersectionObserver(entries=>{

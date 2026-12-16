@@ -23,7 +23,7 @@
    el('plan-budget').textContent=result.study_budget_cny.toLocaleString('zh-CN')+' 元';
    el('assigned-card').hidden=false;el('claim-scene').hidden=true;
    el('budget-section').hidden=false;el('life-next').hidden=false;
-   el('life-next').textContent=sceneConfirmed?'下一步：勾选买过的商品 →':'符合，继续 →';
+   el('life-next').textContent=sceneConfirmed?'下一步：勾选历史商品 →':'符合，继续 →';
    el('scene-reroll').hidden=sceneConfirmed;
  }
  async function chooseScene(action){
@@ -67,13 +67,9 @@
    el('history-next').disabled=selected.size<5 || submitting;
    el('picked-list').replaceChildren(...[...selected.values()].map(item=>{
      const li=document.createElement('li');li.append(text('span',item.title));
-     if(locked){li.append(text('small',item.relation==='same'?'买过这款':'买过相似款'));return li;}
-     const label=document.createElement('label'),choice=document.createElement('select');
-     choice.append(new Option('买过相似款','similar'),new Option('买过这款','same'));choice.value=item.relation;
-     choice.setAttribute('aria-label',item.title+' 的购买情况');
-     choice.onchange=()=>{item.relation=choice.value;saveDraft();};label.append(choice);
+     if(locked)return li;
      const remove=text('button','移除');remove.type='button';remove.onclick=()=>toggle(item);
-     li.append(label,remove);return li;
+     li.append(remove);return li;
    }));
    for(const check of el('history-products').querySelectorAll('input')){
      check.checked=selected.has(check.value);check.disabled=locked;
@@ -82,7 +78,7 @@
  function toggle(item){
    if(submitting||history?.status==='confirmed')return;
    if(selected.has(item.id))selected.delete(item.id);
-   else if(selected.size<100)selected.set(item.id,{id:item.id,title:item.title,relation:'similar'});
+   else if(selected.size<100)selected.set(item.id,{id:item.id,title:item.title,relation:'unspecified'});
    saveDraft();drawSelection();
  }
  function drawResults(items){
@@ -136,9 +132,9 @@
    if(submitting||selected.size<5||!sameOwner())return;
    submitting=true;el('history-panel').inert=true;drawSelection();el('order-image-error').hidden=true;
    try{
-     history=await window.rsIdentity.request('/api/participant/shopping/history',{revision,generation:history?.generation||0,items:[...selected.values()].map(i=>({item_id:i.id,relation:i.relation}))});
+     history=await window.rsIdentity.request('/api/participant/shopping/history',{revision,generation:history?.generation||0,items:[...selected.values()].map(i=>({item_id:i.id,relation:history?.status==='confirmed'?i.relation:'unspecified'}))});
      if(!sameOwner())return;
-     const items=history.items.map(i=>({name:i.title_snapshot,catalogItemId:i.item_id,productMatch:{kind:i.relation==='same'?'exact':'similar',itemId:i.item_id,title:i.title_snapshot,revision}}));
+     const items=history.items.map(i=>({name:i.title_snapshot,catalogItemId:i.item_id,productMatch:{kind:i.relation==='same'?'exact':i.relation,itemId:i.item_id,title:i.title_snapshot,revision}}));
      const draft={id:crypto.randomUUID(),owner,history:{context:assigned,method:'catalog_selection',items,capturedAt:new Date().toISOString()}};
      sessionStorage.setItem('rs_plan_draft_v1',JSON.stringify(draft));sessionStorage.removeItem(draftKey());
      location.href='moving.html?v=team-budget1&entry='+encodeURIComponent(draft.id);

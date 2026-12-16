@@ -103,15 +103,9 @@ async function finishConfirmed(choice){
  for(const id of ['agent-choice','agent-cart'])if(el(id).open)el(id).close();
  try{
   await cartDetails.finish();
-  if(window.rsStudyAssignment?.protocol==='shopping-sequential-v1'){
-   await window.rsIdentity.request('/api/participant/study/complete',{run_id:run.id},{signal:AbortSignal.timeout(30000)});
-   sessionStorage.removeItem('shopping_agent_session');
-   sessionStorage.removeItem('rs_active_catalog_session');
-   location.replace('moving.html?resume=1');
-  }else{
-   el('feedback-status').textContent='本轮选择已保存。';
-   await window.showRoundNext(panel,{run_id:run.id});
-  }
+  el('feedback-status').textContent='选择已确认，正在同步记录。';
+  await window.showRoundNext(panel,{run_id:run.id});
+  el('feedback-status').textContent='选择已确认，请查看下一步。';
  }catch(e){
   finishing=false;el('feedback-status').textContent='商品选择已确认，购物记录尚待同步。';
   const retry=document.createElement('button');retry.type='button';retry.textContent='重试同步并继续';

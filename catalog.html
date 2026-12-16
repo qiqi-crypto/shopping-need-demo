@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>生活选物｜商品搜索</title><link rel="stylesheet" href="catalog.css?v=manual-grid1"><link rel="stylesheet" href="participant.css?v=20261109-study3"><style>#personal-recommendations{padding:16px;margin:12px 0;background:#fff;border:1px solid #e8ded4;border-radius:8px}#personal-recommendations h2{font-size:20px;margin:0}#personal-recommendations p{font-size:13px;color:#665b50;margin:.35em 0}#recommendation-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}.recommendation-card{background:white;border:1px solid #e8ded4;color:#2e2922;border-radius:6px;padding:8px;text-align:left;display:grid;gap:5px;max-width:220px}.recommendation-card img{width:100%;height:82px;object-fit:contain}.recommendation-card span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}.recommendation-card strong{color:#a6430b}</style></head>
+<title>生活选物｜商品搜索</title><link rel="stylesheet" href="catalog.css?v=manual-grid1"><link rel="stylesheet" href="participant.css?v=20261109-study3"><style>#personal-recommendations{padding:16px;margin:12px 0;background:#fff;border:1px solid #e8ded4;border-radius:8px}#personal-recommendations h2{font-size:20px;margin:0}#personal-recommendations p{font-size:13px;color:#665b50;margin:.35em 0}#recommendation-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}.recommendation-card{background:white;border:1px solid #e8ded4;color:#2e2922;border-radius:6px;padding:8px;text-align:left;display:grid;gap:5px;max-width:220px}.recommendation-card img{width:100%;height:82px;object-fit:contain}.recommendation-card span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}.recommendation-card strong{color:#a6430b}</style><style>
+dialog.round-complete{position:fixed;inset:0;margin:auto;width:min(460px,92vw);height:fit-content;max-height:88dvh;overflow:auto;padding:28px;border:0;border-radius:18px;color:#27231e;background:white;box-shadow:0 18px 65px #0003;text-align:center}
+.round-complete::backdrop{background:#20191180}
+.round-complete h2{font-size:23px;margin:0 0 12px}
+.round-complete>div{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.round-complete p{width:100%;margin:0 0 10px;line-height:1.65}
+.round-complete button{padding:12px 18px;border-radius:10px;font-size:16px;cursor:pointer}
+.round-complete button.outcome-return{background:#bd420d;color:white;border:1px solid #bd420d}
+.round-complete button.round-close{margin-top:14px;background:white;border:0;color:#62574d}
+@media(max-width:650px){
+.bottom-bar{gap:5px!important;padding:8px!important;flex-wrap:wrap}
+.bottom-bar span{display:none}
+.bottom-bar button{font-size:13px!important;padding:9px 7px!important;min-width:0!important}
+}
+#show-recommendations{color:#a83b13;background:white;border:1px solid #bf6539;border-radius:9px;padding:9px 12px}
+#personal-recommendations{border:1px solid #e7b498;background:#fff8f1;scroll-margin:100px}
+</style></head>
 <body>
 <div class="utility-bar"><div><span>生活选物 · 商品体验</span><nav><button id="open-records" class="quiet" hidden>浏览记录</button></nav></div></div>
 <header class="store-header"><a class="brand" href="catalog.html"><span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 10h18l2 17H5L7 10Z" stroke="currentColor" stroke-width="2.2"/><path d="M11 12V8a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><span>生活选物<small>为生活，选合适的</small></span></a>
@@ -23,7 +39,7 @@
 <section id="outcome" class="outcome" hidden aria-live="polite"></section>
 <footer><p id="exchange-note" class="exchange-note"></p><p>商品参考价以人民币展示。</p></footer>
 </main>
-<div class="bottom-bar"><button id="cart-open" class="primary">购物车（0）</button><span>先加入购物车，最后选一件</span><button type="button" id="compare-open" hidden>查看对比</button><div><button id="new-session" class="quiet" hidden>开始下一次浏览</button></div></div>
+<div class="bottom-bar"><button id="show-recommendations" type="button" hidden>猜你喜欢 ↑</button><button id="cart-open" class="primary">购物车（0）</button><span>先加入购物车，最后选一件</span><button type="button" id="compare-open" hidden>查看对比</button><div><button id="new-session" class="quiet" hidden>开始下一次浏览</button></div></div>
 <dialog id="detail-dialog"><div class="dialog-top"><span>商品详情</span><button data-close="detail-dialog" aria-label="返回商品列表">← 返回</button></div><div id="detail-body"></div></dialog>
 
 <dialog id="compare-dialog" aria-labelledby="compare-heading"><div class="dialog-top"><b id="compare-heading">商品对比</b><button type="button" data-close="compare-dialog">返回列表</button></div><div id="compare-body"></div></dialog>
@@ -31,4 +47,4 @@
 <dialog id="choice-dialog"><div class="dialog-top"><span>确认这次选择</span><button data-close="choice-dialog">返回</button></div><div class="choice-body"><h2 id="choice-title"></h2><p>确定这是你最想要的一件？</p><button id="confirm-choice" class="primary">确定最终选择</button></div></dialog>
 <dialog id="records-dialog"><div class="dialog-top"><span>当前浏览记录</span><button data-close="records-dialog">关闭</button></div><div class="record-body"><p id="record-summary"></p><p>导出中把商城行为与问卷内容分开。浏览顺序、可选集合和最终选择可以查看；点击“我的购物历史”可查看和导出服务器上的真人与 Agent 多次记录。这里导出的是本机副本；两者都不代表真实订单。</p><button id="export-records" class="primary">导出 JSON 记录</button><button id="erase-records" class="quiet">清除本机购物记录</button><details><summary>查看当前会话的平台记录</summary><pre id="record-json"></pre></details></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="study.js?v=month1"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="agent-telemetry.js?v=need1-cart2"></script><script src="catalog-bootstrap.js?v=100k1"></script><script src="human-catalog-loader.js?v=global-cny-1"></script><script src="product-reviews.js?v=20261116-reviewcoverage1"></script><script src="round-flow.js?v=wave1"></script><script src="catalog-search.js?v=20261115-speed1"></script><script src="catalog-sort.js?v=20261115-cart1"></script><script src="study-scenes.js?v=scene101"></script><script src="shopping-recommendations.js?v=scene101a"></script><script src="catalog-human-expansion.js?v=scene101a"></script></body></html>
+<script src="agent-config.js?v=20261129-search"></script><script src="participant.js?v=visit3"></script><script src="study.js?v=month1"></script><script src="event-clock.js?v=20261116-dataset1"></script><script src="event-journal.js?v=telemetry2"></script><script src="agent-telemetry.js?v=need1-cart2"></script><script src="catalog-bootstrap.js?v=100k1"></script><script src="human-catalog-loader.js?v=global-cny-1"></script><script src="product-reviews.js?v=ux16"></script><script src="round-flow.js?v=ux16"></script><script src="catalog-search.js?v=20261115-speed1"></script><script src="catalog-sort.js?v=20261115-cart1"></script><script src="study-scenes.js?v=scene101"></script><script src="shopping-recommendations.js?v=ux16"></script><script src="catalog-human-expansion.js?v=ux16"></script></body></html>

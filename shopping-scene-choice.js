@@ -17,9 +17,9 @@
    }
    assigned=result.scene;history=result.history;revision=result.revision;
    sceneConfirmed=result.scene_confirmed;offerTime=result.offer_time;
-   el('assigned-title').textContent=assigned.label;
-   el('assigned-story').textContent=assigned.story;
-   el('assigned-examples').textContent='不知道从哪开始？可以想想'+assigned.suggestions.slice(0,3).join('、')+'，也可以说说你自己想买的东西。';
+   el('assigned-title').textContent=window.visitTitle(assigned.label);
+   el('assigned-story').textContent=window.visitContext(assigned);
+   el('assigned-examples').textContent='想一想接下来几周的生活。每次回来，你都可以按当时的需要继续计划。';
    el('plan-budget').textContent=result.study_budget_cny.toLocaleString('zh-CN')+' 元';
    el('assigned-card').hidden=false;el('claim-scene').hidden=true;
    el('budget-section').hidden=false;el('life-next').hidden=false;
@@ -40,7 +40,7 @@
        owner=identity.participant_id;
        const draft=JSON.parse(sessionStorage.getItem(draftKey())||'null');
        const items=result.history?.items?.map(i=>({id:i.item_id,title:i.title_snapshot,relation:i.relation})) ||
-         (draft?.revision===result.revision?draft.items:[]) || [];
+         (draft&&draft.revision===result.revision?draft.items:[]) || [];
        selected=new Map(items.map(i=>[i.id,i]));
      }
      const previous=assigned?.scenario_id;
@@ -137,7 +137,7 @@
      const items=history.items.map(i=>({name:i.title_snapshot,catalogItemId:i.item_id,productMatch:{kind:i.relation==='same'?'exact':i.relation,itemId:i.item_id,title:i.title_snapshot,revision}}));
      const draft={id:crypto.randomUUID(),owner,history:{context:assigned,method:'catalog_selection',items,capturedAt:new Date().toISOString()}};
      sessionStorage.setItem('rs_plan_draft_v1',JSON.stringify(draft));sessionStorage.removeItem(draftKey());
-     location.href='moving.html?v=team-budget1&entry='+encodeURIComponent(draft.id);
+     location.href='moving.html?v=progress1&entry='+encodeURIComponent(draft.id);
    }catch(e){el('order-image-error').textContent=e.message || '保存失败，请重试。';el('order-image-error').hidden=false;}
    finally{submitting=false;el('history-panel').inert=false;drawSelection();}
  };

@@ -21,30 +21,23 @@
   if(seenOwner&&seenOwner!==owner){location.replace('index.html');return;}
   seenOwner=owner;if(!submitting)restore();
  });
- function showScene(context,tasks=[]){
+ function showScene(context){
   const life=context?.confirmedNeed?.lifeContext;
-  const scene=life?.scenario_id?{label:life.label,situation:life.story||'本次与后续购物都围绕这个场景。',needSuggestions:life.suggestions}:window.studyScenes[life?.id];
-  $('plan-title').textContent=scene?scene.label+'购物计划':'我的购物计划';
-  $('plan-situation').textContent=scene?.situation||'';
-  const completed=tasks.filter(task=>task.completed_at).map(task=>String(task.need||'').replace(/\s/g,''));
-  const suggestions=(scene?.needSuggestions||[]).filter(label=>!completed.some(need=>need.includes(label) || (label==='跑步腰包'&&need.includes('腰包')))).slice(0,12);
-  $('need-examples').hidden=!suggestions.length;
-  const field=$('need');
-  $('need-options').replaceChildren(...suggestions.map(label=>{
-   const button=document.createElement('button');
-   button.type='button';button.id='need-example-'+context.confirmedNeed.lifeContext.id+'-'+label;
-   button.textContent=label;
-   button.onclick=()=>{
-    const text=field.value.trim();
-    const previous=suggestions.find(item=>text===item||text.startsWith(item+'，'));
-    const detail=previous?text.slice(previous.length).replace(/^，/,''):text;
-    const value=detail?label+'，'+detail:label;
-    if(value.length>field.maxLength){field.focus();return;}
-    field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
-    field.focus();field.setSelectionRange(value.length,value.length);
-   };
-   return button;
-  }));
+  const title=window.visitTitle(life?.label)||window.studyScenes[life?.id]?.label;
+  $('plan-title').textContent=title?title+'购物计划':'我的购物计划';
+  $('plan-situation').textContent=window.visitContext(life);
+ }
+ function guide(a){
+  const count=a?.task_count||0,visit=a?.visit;
+  const returning=visit?.phase==='due'||visit?.first_round>1;
+  let prompt='想想接下来几周，你最想先解决什么问题？用自己的话写下这次想买的东西。';
+  if(count && returning && (visit.phase==='due'||!visit.count)){
+   prompt=count>=5?'回顾之前的购物计划，现在还有什么没解决，或是最近有了什么新需要？':'从上次到现在，想象一下生活中有哪些变化。这次想解决什么问题？';
+   prompt+=' 可以接着上次的计划，也可以有新的打算。';
+  }else if(count){
+   prompt='在这个场景里，还有什么事情你想解决？按自己的想法写一个不同的需求。';
+  }
+  $('need-guide').textContent=prompt;
  }
  showScene(initial);
  function goActive(a,startAgent=false){
@@ -91,7 +84,7 @@
  window.addEventListener('pageshow',e=>{if(e.persisted&&!submitting)restore();});
  window.addEventListener('focus',()=>{if(state?.visit?.phase==='waiting'&&!submitting)restore();});
  function render(a){
-  status.textContent='';state=a;showScene(a.context,a.tasks);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
+  status.textContent='';state=a;showScene(a.context);guide(a);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
   if(a.arm){goActive(a);return;}
   $('dashboard').hidden=false;
   $('home-link').hidden=true;
@@ -120,7 +113,7 @@
    return;
   }
   const scene=draft?.history.context||initial.confirmedNeed.lifeContext;
-  showScene({confirmedNeed:{lifeContext:scene}});
+  showScene({confirmedNeed:{lifeContext:scene}});guide(null);
   $('dashboard').hidden=false;
   $('budget-summary').hidden=true;$('history-box').hidden=true;$('finish-box').hidden=true;
   $('task-title').textContent=scene.scenario_id?'第 1 件想买什么？':window.studyScenes[scene.id].firstNeed;

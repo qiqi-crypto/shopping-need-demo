@@ -43,7 +43,7 @@ function renderActivity(s){
  el('agent-activity').hidden=!active;
  if(!active)return;
  const count=(s?.cart||[]).length;
- el('agent-activity-text').textContent=s?.status==='queued'?'正在等待购物助手…':waiting&&s?.status!=='running'?'已收到，正在等待助手处理…':count?'已加入 '+count+' 件，助手还在挑选…':(waiting||(s?.feedback_version||0)>1)?'正在根据你的要求调整商品…':'正在搜索和挑选商品…';
+ el('agent-activity-text').textContent=s?.status==='queued'?'正在等待购物助手…':waiting&&s?.status!=='running'?'已收到，正在等待助手处理…':waiting?'正在按最新要求重新挑选…':count?'已加入 '+count+' 件，助手还在挑选…':(waiting||(s?.feedback_version||0)>1)?'正在根据你的要求调整商品…':'正在搜索和挑选商品…';
 }
 
 const statuses={queued:'正在等待空闲助手…',stopping:'正在结束，当前动作可能需要几秒钟收尾',starting:'正在启动浏览器…',running:'正在查看页面并决定下一步',waiting_for_user:'正在等你回答，再继续找',waiting_for_feedback:'已挑好候选，可以继续提要求',paused:'请补充要求，我会接着找',closed:'这次浏览已结束',error:'助手遇到问题，请稍后再试'};
@@ -79,11 +79,11 @@ function currentNeed(state){
    if(/预算不限|不限预算|不设上限|价格不是问题|不限制价格/.test(part))delete fields.cap;
    if(/只加一件|挑一件|只推荐一款|只选一件|只加1件/.test(part))fields.one=true;
    else if(/(?:加|挑|选|推荐)[两二三四五六七八九十2-9]/.test(part))fields.one=false;
-   const kind=part.match(/马克杯|保温杯|瑜伽裤|猫爬架|猫抓板|托特包|双肩包|运动鞋|茶杯|水杯|背包|奶瓶|收纳箱|跑鞋|耳机|书架|餐椅|台灯/);
+   const kind=part.match(/马克杯|保温杯|瑜伽裤|猫爬架|猫抓板|晾衣架|晾晒架|托特包|双肩包|运动鞋|茶杯|水杯|背包|奶瓶|收纳箱|跑鞋|耳机|书架|餐椅|台灯/);
    if(kind&&!/不要|拒绝|别选/.test(part.slice(0,kind.index)))fields.category=kind[0];
    const style=part.match(/简约原木风|原木风|极简风|简约风|复古风|北欧风|可爱风/);
    if(style&&!/不要|拒绝|别选/.test(part))fields.style=style[0];
-   const amount=part.match(/(?:预算[:：]?(?:改为|改成|降到|提高到|调到|为|是)?|最多|不超过|上限|控制在|改成|改为)\s*[¥￥]?(\d+(?:\.\d+)?)\s*(?:元|块|以内|以下|$)/)||part.match(/(\d+(?:\.\d+)?)\s*(?:元|块)\s*(?:以内|以下)/);
+   const amount=part.match(/(?:预算[:：]?(?:改为|改成|降到|提高到|调到|为|是)?|最多|不超过|上限|控制在|改成|改为)\s*[¥￥]?(\d+(?:\.\d+)?)\s*(?:元|块|以内|以下|$)/)||part.match(/(\d+(?:\.\d+)?)\s*(?:元|块)\s*(?:以内|以下|之内)/);
    if(amount&&!/左右|至少|以上|起步|到\d+元以上/.test(part))fields.cap=Number(amount[1]);
    for(const hit of part.matchAll(/多件装|多条装|短裤|壁挂|猫砂盆|毛绒|塑料|卡通|花纹|图案|文字|印花|高腰|低腰|陶瓷|玻璃|不锈钢|木质|实木|帆布|纯棉|真皮|纯白色|[黑白红蓝绿粉灰紫黄]色/g)){
     const term=hit[0],prefix=part.slice(0,hit.index);

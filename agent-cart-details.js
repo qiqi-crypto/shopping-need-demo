@@ -76,7 +76,20 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
   const cart=[...(getState()?.cart||[])];
   try{
-   const {product:p,catalog_revision}=await(await api('/api/sessions/'+getRun().id+'/cart/items/'+encodeURIComponent(itemId))).json();
+   let p,catalog_revision;
+   try{
+    ({product:p,catalog_revision}=await(await api('/api/sessions/'+getRun().id+'/cart/items/'+encodeURIComponent(itemId),{signal:AbortSignal.timeout(10000)})).json());
+   }catch(error){
+    const revision=getState()?.catalog_revision;
+    if(!(error instanceof TypeError || error.name==='TimeoutError')||!revision||!cart.some(item=>item.id===itemId))throw error;
+    const url=new URL('/api/catalog/items/'+encodeURIComponent(itemId),base);
+    url.searchParams.set('revision',revision);
+    const response=await fetch(url,{signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw error;
+    const data=await response.json();
+    if(data.revision!==revision)throw Error('商品库版本已变更，请重试。');
+    p=data.item;catalog_revision=revision;
+   }
    if(version!==request||!dialog.open)return;
    if(p.id!==itemId)throw Error('商品信息加载失败，请返回后重试。');
    const top=node('div',undefined,'cart-detail-top'),gallery=node('div',undefined,'cart-detail-gallery');
@@ -102,7 +115,7 @@ window.createAgentCartDetails = function({api, getRun, getState, choose, base}) 
    record('item_considered',{item_id:itemId,reason:'detail_open',entry_source:active.entry_source,exposure_context:{...ctx,entry_source:active.entry_source}});
    window.mountDetailNavigation(body,view=>{if(version===request&&dialog.open)record('detail_section_view',{item_id:itemId,...view});});
    window.showProductReviews(reviews,itemId);update();
-  }catch(e){if(version===request&&dialog.open){body.textContent=e.message;$('choose-cart-product').disabled=true;}}
+  }catch(e){if(version===request&&dialog.open){body.textContent=e instanceof TypeError || e.name==='TimeoutError'?'商品详情暂时无法连接。':e.message;const retry=node('button','重新加载');retry.onclick=()=>open(itemId,fromCart);body.append(retry);$('choose-cart-product').disabled=true;}}
  }
  $('choose-cart-product').onclick=()=>{update();if(!$('choose-cart-product').disabled){logScroll();const p=getState().cart.find(x=>x.id===active.id);choose(p.id,p.title);}};
  // Record observer interactions as participant actions, never Agent actions.

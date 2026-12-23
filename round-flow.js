@@ -24,7 +24,19 @@ window.showRoundNext=async function(container,reference){
  async function prepare(){
   button.disabled=true;status.textContent='';
   try{
-   if(reference.client_id){const pending=await window.rsDrainPlatformEvents?.();if(pending?.pending)throw Error('保存尚未完成，请重试');}
+   if(reference.client_id){
+    for(let attempt=0;;attempt++){
+     try{
+      const pending=await window.rsDrainPlatformEvents?.();
+      if(pending?.pending)throw Error('保存尚未完成，请重试');
+      break;
+     }catch(error){
+      if(attempt>=1)throw error;
+      status.textContent='正在重新同步本轮浏览记录…';
+      await new Promise(resolve=>setTimeout(resolve,1000));
+     }
+    }
+   }
    const a=await window.rsIdentity.request('/api/participant/study/complete',reference);
    heading.textContent=a.visit?.phase==='open'?'还想再挑一件吗？':'本轮已完成';
    sessionStorage.setItem('rs_study_entry',JSON.stringify(a));

@@ -29,6 +29,24 @@ let storageOkay = true;
 function load(key, fallback) {try {return JSON.parse(localStorage.getItem(key)) || fallback;} catch {storageOkay=false;return fallback;}}
 function ownedStore(){const saved=load(STORE_KEY,null);if(saved)return saved;const old=load('rs_m5_store_v1',{sessions:[]});return {version:1,user_id:'local-'+uid(),sessions:old.sessions.filter(s=>s.recording_owner===currentOwner())};}
 let db = ownedStore();
+const activeId=sessionStorage.getItem('rs_active_catalog_session');
+const boundId=window.rsStudyAssignment?.active_client_id;
+const last=db.sessions.find(s=>s.session_id===(boundId||activeId));
+if(boundId&&!last&&!agentBrowserMode){
+ const outcome=$('outcome');
+ outcome.hidden=false;
+ document.querySelector('.bottom-bar').hidden=true;
+ $('result-count').textContent='本轮已在另一个浏览器开始。';
+ const note=document.createElement('p');
+ note.textContent='如果已在原页面确认商品，可以在这里同步选择。仍在挑选时，请回原页面继续。';
+ const sync=document.createElement('button');
+ sync.className='primary';sync.textContent='同步已确认的选择';
+ const next=document.createElement('div');
+ sync.onclick=()=>{sync.hidden=true;window.showRoundNext(next,{client_id:boundId});};
+ outcome.replaceChildren(note,sync,next);
+ outcome.scrollIntoView();
+ return;
+}
 let researchContext = null;
 try {researchContext=JSON.parse(sessionStorage.getItem('rs_need_handoff_v1') || 'null');} catch {}
 // The remote browser has no participant login. Keep its server-assigned catalog
@@ -331,8 +349,6 @@ $('detail-dialog').addEventListener('scroll',()=>{clearTimeout(detailScrollTimer
 if(researchContext?.confirmedNeed?.currentWords?.want){$('need-context').hidden=false;$('need-text').textContent=researchContext.confirmedNeed.currentWords.want;}
 if(window.rsStudyAssignment?.protocol==='shopping-sequential-v1')$('need-context').querySelector('a').hidden=true;
 
-const activeId=sessionStorage.getItem('rs_active_catalog_session');
-const last=db.sessions.find(s=>s.session_id===activeId);
 if(last&&last.recording_owner===currentOwner()&&last.session_id===window.rsStudyAssignment?.active_client_id&&['selected','no_selection'].includes(last.status)){session=last;}
 else if(last?.status==='open' && last.recording_owner===currentOwner() && last.catalog_version===window.M5_CATALOG.version && last.interface_version==='storefront-20261115-flow4' && last.study_round===(window.rsStudyAssignment?.round_index??null) && (last.research_only?.questionnaire?.confirmedNeed?.confirmedAt??null)===(researchContext?.confirmedNeed?.confirmedAt??null)){
  session=last;event('session_resumed',{catalog_version:window.M5_CATALOG.version});
@@ -365,6 +381,8 @@ if(lockedPlan&&agentBrowserMode&&session.status==='open'){
   if(cap&&Number(cap[1])>0){priceBounds.max_price=Number(cap[1]);$('max-price').value=cap[1];markPricePreset();}
  }
 }
+$('query').disabled=false;
+$('search-form').querySelector('[type=submit]').disabled=false;
 if(session.final_selection?.item_id)await humanLoader.restore([session.final_selection.item_id]);
 cart=new Set(session.cart||[]);if(savedCart){save();sessionStorage.removeItem(restoreKey);}if(['selected','no_selection'].includes(session.status)){renderSceneTabs();showOutcome(session.status);}else render();
 

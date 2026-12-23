@@ -28,7 +28,30 @@ async function api(path,options={}){const signal=options.signal||(/\/(selection|
 const cartDetails=window.createAgentCartDetails({api,getRun:()=>run,getState:()=>latestState,choose:confirmFinal,base:API});
 function sessionUI(){el('setup').hidden=true;el('send').textContent='发送反馈';el('message').placeholder='例如：这个太贵了，改成 100 元以内；不要塑料的。';for(const id of ['stop','export'])el(id).disabled=false;}
 function error(e){el('feedback-status').textContent=e.message;}
-el('chat-form').onsubmit=async e=>{e.preventDefault();const text=el('message').value.trim();if(!text)return;const isFeedback=!!run;if(isFeedback){feedbackPending=true;feedbackAccepted=false;pendingBaseCount=latestState?.messages?.length||0;renderActivity(latestState);}el('send').disabled=true;try{if(!run){const participant=await window.rsIdentity.ensure();run=await(await api('/api/sessions',{method:'POST',body:JSON.stringify({scene:el('scene').value,message:text,participant_token:participant.token})})).json();sessionStorage.setItem('shopping_agent_session',JSON.stringify(run));sessionUI();}else {await api('/api/sessions/'+run.id+'/message',{method:'POST',body:JSON.stringify({text})});feedbackAccepted=true;if(latestState?.status==='paused')await api('/api/sessions/'+run.id+'/control/resume',{method:'POST'});}el('message').value='';el('feedback-status').textContent='';await poll();}catch(e){feedbackPending=false;feedbackAccepted=false;renderActivity(latestState);error(e);}finally{el('send').disabled=false;}};
+async function startSession(text,participant){
+ const options={method:'POST',body:JSON.stringify({scene:el('scene').value,message:text,participant_token:participant.token})};
+ async function create(){
+  const response=await api('/api/sessions',{...options,signal:AbortSignal.timeout(20000)});
+  return response.json();
+ }
+ try{return await create();}
+ catch(error){
+  if(!(error instanceof TypeError)&&error.name!=='TimeoutError')throw error;
+  // The server returns the existing session for an already linked study round.
+  el('feedback-status').textContent='连接中断，正在重新连接本轮助手…';
+  try{return await create();}
+  catch(retryError){
+   if(!(retryError instanceof TypeError)&&retryError.name!=='TimeoutError')throw retryError;
+   throw Error('连接暂时中断，需求已保留。请点击“开始帮我找”继续。');
+  }
+ }
+}
+el('chat-form').onsubmit=async e=>{e.preventDefault();const text=el('message').value.trim();if(!text)return;const isFeedback=!!run;if(isFeedback){feedbackPending=true;feedbackAccepted=false;pendingBaseCount=latestState?.messages?.length||0;renderActivity(latestState);}el('send').disabled=true;try{if(!run){const participant=await window.rsIdentity.ensure();run=await startSession(text,participant);sessionStorage.setItem('shopping_agent_session',JSON.stringify(run));sessionUI();}else {await api('/api/sessions/'+run.id+'/message',{method:'POST',body:JSON.stringify({text})});feedbackAccepted=true;if(latestState?.status==='paused')await api('/api/sessions/'+run.id+'/control/resume',{method:'POST'});}el('message').value='';el('feedback-status').textContent='';await poll();}catch(e){feedbackPending=false;feedbackAccepted=false;renderActivity(latestState);
+ if(!run){
+  el('messages').firstElementChild.textContent='助手尚未连接。你可以保留下方需求，再试一次。';
+  el('send').textContent='开始帮我找';
+ }
+ error(e);}finally{el('send').disabled=false;}};
 el('review-need').onclick=()=>{
  const box=el('message');
  if(!box.value.trim()){box.value=recap(latestState);box.focus();box.setSelectionRange(box.value.length,box.value.length);return;}

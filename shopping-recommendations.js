@@ -85,11 +85,14 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
        const source={entry_source:'recommendation',source:'amazon_review_cf',model_version:result.model_version,history_hash:result.history_hash,
          ranking_mode:result.ranking_mode,history_only:!!result.history_only,query:result.query,max_price:result.max_price,catalog_revision:result.catalog_revision,available_item_ids:ids};
        const positions=new Map(result.items.map((row,i)=>[row.item_id,{item_id:row.item_id,result_position:i+1,page_position:i+1,candidate_rank:row.candidate_rank}]));
-       const exposed=new Set();
+       const exposed=new Set(),visible=new Set();
        observer=new IntersectionObserver(entries=>{
          if(ticket!==serial||!active())return;
-         for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>=.5){
-           const id=e.target.dataset.item;if(exposed.has(id))continue;exposed.add(id);
+         for(const e of entries){
+           const id=e.target.dataset.item;
+           if(!e.isIntersecting||e.intersectionRatio<.5){visible.delete(id);continue;}
+           visible.add(id);
+           if(exposed.has(id))continue;exposed.add(id);
            record('recommendation_exposure',{...source,...positions.get(id)});
          }
        },{threshold:.5});
@@ -101,7 +104,7 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
          const price=document.createElement('strong');price.textContent='¥'+p.display_price.toFixed(2);
          card.append(img,name,price);grid.append(card);observer.observe(card);
          card.onclick=()=>{
-           const context={...source,positions:[...positions.values()],viewport_item_ids:[...exposed]};
+           const context={...source,positions:[...positions.values()],viewport_item_ids:ids.filter(id=>visible.has(id))};
            record('recommendation_click',{...source,...positions.get(p.id)});open(p.id,context);
          };
        }

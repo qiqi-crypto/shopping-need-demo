@@ -50,6 +50,7 @@
  async function showReceipt(a){
   const panel=$('wave-receipt');panel.hidden=true;$('retry-wave').hidden=true;
   if(!['waiting','due','finished'].includes(a.visit?.phase))return;
+  await window.rsSaveCheckpoint('receipt_requested');
   const receipt=await identity.request('/api/participant/sequential/visit-code',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count});
   if(state!==a)return;
   $('wave-code').value=receipt.code;
@@ -180,6 +181,7 @@
   requestId=requestId||crypto.randomUUID();setBusy($('start-task'),true);
   try{
    if(!state&&!await createPlan(need,budget))return;
+   await window.rsSaveCheckpoint('task_submit');
    const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:'random'});
    if(draft&&JSON.parse(sessionStorage.getItem(draftKey)||'null')?.id===draft.id)sessionStorage.removeItem(draftKey);
    requestId=null;if(a.arm)goActive(a,true);else render(a);

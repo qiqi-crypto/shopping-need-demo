@@ -98,11 +98,29 @@
    (sid,events,row)=>post(base+'/api/participant/review-events/'+encodeURIComponent(row.run_id),token,sid,events));
   return Promise.all([catalog,reviews]);
  }
+ window.rsEnsureShoppingSaved=async()=>{
+  const id=window.rsIdentity?.get()?.participant_id;
+  if(!id)throw Error('请先连接参与记录。');
+  for(let n=0;n<3;n++){
+   if(window.rsIdentity?.get()?.participant_id!==id)throw Error('账号已变更，请刷新。');
+   await replay();
+   const pending=[...await rows(platformPrefix),...await rows(journalPrefix+'review:')];
+   if(!pending.some(r=>r.owner===id||r.participant_id===id))return;
+  }
+  throw Error('还有浏览记录未保存，请保持联网并重试。');
+ };
  function background(){replay()?.catch(()=>{});}
  window.rsTelemetryOutbox={save,rows,drain,post,flushPlatform,platformPrefix};
  window.rsCreateJournal=function({owner,sessionPrefix,transport,metadata={},routing={}}){
   const prefix=journalPrefix+owner+':',id=sessionPrefix+crypto.randomUUID();let seq=0,ended=false;
-  const flush=()=>drain('journal:'+owner,prefix,()=>true,transport);
+  const flush=async()=>{
+   // A concurrent flush may have taken its snapshot before the final click.
+   for(let i=0;i<3;i++){
+    await drain('journal:'+owner,prefix,()=>true,transport);
+    if(!(await rows(prefix)).length)return;
+   }
+   throw Error('还有记录未保存，请重试。');
+  };
   const backgroundFlush=()=>flush().catch(()=>{});
   function record(type,data={}){
    if(ended)return;

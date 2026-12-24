@@ -9,7 +9,7 @@
   async function connect(){
    if(credential.visitor_id)return;
    if(!connecting)connecting=(async()=>{
-    const response=await fetch(api+'/api/visits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:credential.token})});
+    const response=await fetch(api+'/api/visits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:credential.token}),signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw Error('访客记录连接失败');
     credential.visitor_id=(await response.json()).visitor_id;
     if(current?.credential===credential)localStorage.setItem(key,JSON.stringify(credential));
@@ -66,7 +66,7 @@
   visit.linking=(async()=>{
    await visit.connect();
    if(current!==visit||window.rsIdentity?.get()?.participant_id!==identity.participant_id)return;
-   const r=await fetch(api+'/api/participant/visit-link',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+identity.token},body:JSON.stringify({token:visit.credential.token})});
+   const r=await fetch(api+'/api/participant/visit-link',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+identity.token},body:JSON.stringify({token:visit.credential.token}),signal:AbortSignal.timeout(15000)});
    if(current!==visit)return;
    if(r.status===409){rotate();return link();}
    if(!r.ok)throw Error('入口记录暂未关联，请稍后重试。');
@@ -76,6 +76,19 @@
   return visit.linking;
  }
  window.rsVisitCredential=current.credential;window.rsLinkVisit=link;
+ window.rsSaveCheckpoint=async(step)=>{
+  try{
+   const pid=window.rsIdentity?.get()?.participant_id;
+   await link();
+   if(!pid||current.credential.linked_participant_id!==pid)throw Error('未关联');
+   const visit=current;
+   visit.journal.record('questionnaire_step',{step});
+   await Promise.all([visit.journal.flush(),window.rsEnsureShoppingSaved()]);
+   if(current!==visit||window.rsIdentity.get()?.participant_id!==pid)throw Error('身份变化');
+  }catch{
+   throw Error('记录尚未全部保存，请保持页面打开，联网后重试。');
+  }
+ };
  function resume(){link().catch(()=>{});replayRetired();}
  window.addEventListener('rs-identity-changed',resume);window.addEventListener('online',resume);
  window.addEventListener('pageshow',resume);setInterval(resume,10000);resume();

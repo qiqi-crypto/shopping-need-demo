@@ -141,7 +141,7 @@ async function renderProducts(){
  const requested={scene,scope:searchScope,group,query,sort,page,...priceBounds};
  if(recommender){
    recommender.update(requested);
-   $('show-recommendations').hidden=false;
+
    $('show-recommendations').onclick=()=>$('personal-recommendations').scrollIntoView({block:'center'});
  }
  observer?.disconnect();$('product-grid').inert=true;$('product-grid').setAttribute('aria-busy','true');$('product-grid').querySelectorAll('button').forEach(b=>b.disabled=true);

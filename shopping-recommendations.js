@@ -54,28 +54,22 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
  },true);
  new ResizeObserver(sync).observe(grid);
  function clear(){
+   document.getElementById('show-recommendations').hidden=true;
    started=false;controls.hidden=true;++serial;clearTimeout(timer);observer?.disconnect();panel.hidden=true;grid.replaceChildren();
  }
  async function update(){
    if(started)return;
    clear();started=true;const ticket=serial;
-   panel.hidden=false;
-   panel.querySelector('[role=status]').textContent='正在读取你的推荐…';
+   const first=window.rsStudyAssignment?.visit?.first_round;
+   if(!(first>1))return;
    async function fetchList(){
      if(ticket!==serial||!active())return;
      try{
        const result=await window.rsIdentity.request('/api/participant/shopping/recommendations?history_top10=true');
        if(ticket!==serial||!active())return;
-       if(result.status==='no_history'){
-         panel.querySelector('[role=status]').textContent='还没有已确认的历史商品。';
-         return;
-       }
+       if(result.ranking_mode!=='item_cosine_visit_v1'||result.first_round!==first||!result.items?.length)return;
        panel.hidden=false;
        const message=panel.querySelector('[role=status]');
-       if(result.status==='preparing'){
-         message.textContent='正在根据你勾选的历史商品准备推荐。';timer=setTimeout(fetchList,4000);return;
-       }
-       if(!result.items?.length){message.textContent='暂时没有可推荐的商品。';return;}
        const ids=result.items.map(row=>row.item_id);
        const data=await loader.restore(ids);
        if(ticket!==serial||!active())return;
@@ -96,7 +90,9 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
            record('recommendation_exposure',{...source,...positions.get(id)});
          }
        },{threshold:.5});
-       for(const p of data){
+       const byId=new Map(data.map(p=>[p.id,p]));
+       for(const id of ids){
+         const p=byId.get(id);if(!p)continue;
          const rank=positions.get(p.id).result_position;
          const card=document.createElement('button');card.type='button';card.className='recommendation-card';card.dataset.item=p.id;card.dataset.rank=rank;card.setAttribute('aria-label','推荐第'+rank+'名，'+p.title+'，'+p.display_price.toFixed(2)+'元');
          const img=document.createElement('img');img.alt='暂无商品图';img.loading='lazy';img.src=p.images[0].src;
@@ -108,6 +104,8 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
            record('recommendation_click',{...source,...positions.get(p.id)});open(p.id,context);
          };
        }
+       panel.hidden=!grid.children.length;
+       document.getElementById('show-recommendations').hidden=panel.hidden;
        sync();
      }catch(e){
        if(ticket!==serial||!active())return;

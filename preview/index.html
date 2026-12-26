@@ -1,14 +1,1 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>生活选物 · 内部试用</title>
-<main style="font:18px system-ui;max-width:480px;margin:15vh auto;padding:24px;color:#213f41"><h1>生活选物</h1><p id="msg">请使用完整的试用邀请链接。</p><a id="enter" hidden style="background:#ffa55f;color:#242525;padding:10px 24px;border-radius:8px;display:inline-block;text-decoration:none;visibility:hidden">进入商城 →</a></main>
-<script>
-(async()=>{
- const id=location.hash.slice(1);
- if(!/^[a-z0-9-]{5,60}$/.test(id))return;
- const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))),v=>v.toString(16).padStart(2,'0')).join('');
- if(hash!=="bf64f3ed34b7c6efd7ef86ff071ed3fe3a13e64f54b63d4fcd65c7c8dac9ace4")return;
- const msg=document.getElementById('msg'),a=document.getElementById('enter');
- if(Date.now()>=Date.parse("2026-12-27T19:35:00Z")){msg.textContent="本次试用已结束。";return}
- msg.textContent="请在商城登录页输入单独收到的访问码。首次访问如出现 ngrok 提示，请点击 Visit Site。";
- a.href='https://'+id+'.ngrok-free.app/';a.hidden=false;a.style.visibility='visible';
-})();
-</script></html>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生活选物</title><main style="margin:15vh auto;max-width:480px;padding:24px;font:18px system-ui"><h1>生活选物</h1><p>此试用链接已停用，请勿在其他页面输入原访问码。</p></main></html>

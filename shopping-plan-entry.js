@@ -72,14 +72,23 @@
   const waiting=v.phase==='waiting',due=v.phase==='due';
   $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 个需求';
   $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回来继续。请把本次完成码填回当期见数问卷。下次用同一浏览器可继续购物。逾期也可以继续。':
-    due?'打开下方表单写下新需求。本次最多完成 '+Math.min(3,8-a.task_count)+' 个，沿用上次的剩余预算。':'可以点「今天先到这里」保存进度，也可以继续完成最多 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
+    due?'打开下方表单写下新需求。本次最多完成 '+Math.min(3,8-a.task_count)+' 个，沿用上次的剩余预算。':'每次最多完成 3 个需求。本次还可以完成 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
+  const next=$('continue-visit');
+  next.hidden=!['open','due'].includes(v.phase)||a.task_count>=8;
+  next.textContent=due?'开始本次第 1 个需求 →':'继续填写本次第 '+(v.count+1)+' 个需求 →';
+  next.onclick=()=>{$('task-form').scrollIntoView({block:'start'});$('need').focus({preventScroll:true});};
   $('end-visit').hidden=v.phase!=='open';
+  if(!next.hidden && location.hash==='#task-form')next.onclick();
   if(waiting)$('task-form').hidden=true;
  }
  if($('end-visit'))$('end-visit').onclick=async()=>{
+  if(state?.visit?.phase!=='open'||submitting)return;
+  const left=Math.min(3-state.visit.count,8-state.task_count);
+  if(!window.confirm('本次还可以完成 '+left+' 个需求。确认提前结束并领取完成码吗？结束后要等 3 天才能继续。'))return;
+  $('task-form').inert=true;
   $('end-visit').disabled=true;
   try{render(await identity.request('/api/participant/sequential/end-visit',{study_id:state.assigned_at,first_round:state.visit.first_round,last_round:state.task_count}));}
-  catch(e){error(e);}finally{$('end-visit').disabled=false;}
+  catch(e){error(e);}finally{$('end-visit').disabled=false;$('task-form').inert=false;}
  };
 
  window.addEventListener('pageshow',e=>{if(e.persisted&&!submitting)restore();});
@@ -105,6 +114,7 @@
   }else if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
   else if(a.task_count>=5)$('finish-hint').textContent='你可以结束体验，也可以继续添加需求，最多 8 个。';
   else $('finish-hint').textContent='还需完成 '+(5-a.task_count)+' 个需求，之后可以结束体验；最多可完成 8 个。';
+  if(balanced)$('finish-box').hidden=a.task_count<8;
   showVisit(a);
   if(!a.task_count&&a.context?.confirmedNeed?.currentWords){$('need').value=a.context.confirmedNeed.currentWords.want||'';$('item-budget').value=a.context.confirmedNeed.currentWords.budget||'';}
  }

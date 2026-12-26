@@ -45,18 +45,23 @@ window.showRoundNext=async function(container,reference){
     if(a.visit){
      const finished=a.visit.phase==='finished';
      button.textContent=finished?'领取完成码':a.visit.phase==='waiting'?'领取本期完成码':'继续挑选或结束本次访问';
-     status.textContent=finished?'8 个需求都已记录。':a.visit.phase==='waiting'?'今天已完成 3 个需求，请领取本期完成码并填回见数问卷。':'本次已完成 '+a.visit.count+' 件。你可以今天结束，或继续挑选，最多 3 件。';
+     status.textContent=finished?'8 个需求都已记录。':a.visit.phase==='waiting'?'本次访问已结束，请领取本期完成码。':'本次已完成 '+a.visit.count+' 件。你可以今天结束，或继续挑选，最多 3 件。';
     }
     function goToPlan(){
      sessionStorage.removeItem('trial26_shopping_agent_session');
      sessionStorage.removeItem('rs_active_catalog_session');
-     location.href='moving.html?v=visit4';
+     location.href='moving.html?v=three1'+(a.visit?.phase==='open'?'#task-form':'');
     }
     if(a.visit?.phase==='open'){
      const stop=document.createElement('button');
-     stop.type='button'; stop.className='outcome-return'; stop.textContent='今天先到这里';
-     container.insertBefore(stop,button); button.textContent='再挑一件';
+     stop.type='button'; stop.className='round-stop'; stop.textContent='提前结束本次访问';
+     const left=Math.min(3-a.visit.count,8-a.task_count);
+     heading.textContent='本次已完成 '+a.visit.count+' 个需求';
+     status.textContent='本次还可以完成 '+left+' 个不同的需求。已保存的订单和剩余预算会保留。';
+     button.textContent='继续填写本次第 '+(a.visit.count+1)+' 个需求 →';
+     container.append(stop);
      stop.onclick=async()=>{
+      if(!window.confirm('本次还可以完成 '+left+' 个需求。确认提前结束并领取完成码吗？结束后要等 3 天才能继续。'))return;
       stop.disabled=button.disabled=true;
       try{
        await window.rsIdentity.request('/api/participant/sequential/end-visit',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count});
@@ -64,7 +69,7 @@ window.showRoundNext=async function(container,reference){
       }catch(e){status.textContent=e.message;stop.disabled=button.disabled=false;}
      };
     }
-    button.disabled=false;button.onclick=goToPlan;return;
+    button.disabled=false;button.onclick=goToPlan;button.focus();return;
    }
    button.textContent=a.completed?'领取参与码，返回 Credamo →':'继续第二轮：'+(a.arm==='agent_browser'?'购物助手代挑':'自己挑选')+' →';
    status.textContent=a.completed?'两轮购物已完成。下一步复制参与码，填回 Credamo 问卷。':'第一轮已完成。下一轮沿用这次购买需求，请重新挑选。';

@@ -1,61 +1,10 @@
 /* Show only server-ranked products from this participant's confirmed history. */
 window.mountShoppingRecommendations=function({loader,open,record,active}){
  const panel=document.getElementById('personal-recommendations'),grid=document.getElementById('recommendation-items');
- const controls=panel.querySelector('.rec-controls'),prev=document.getElementById('rec-prev'),next=document.getElementById('rec-next');
- let serial=0,timer,observer,started=false;
- function sync(){
-   const count=grid.children.length;
-   controls.hidden=!count;
-   if(!count)return;
-   const step=grid.firstElementChild.offsetWidth+12;
-   const first=Math.round(grid.scrollLeft/step)+1;
-   prev.disabled=grid.scrollLeft<=1;
-   next.disabled=grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-1;
-   const last=next.disabled?count:Math.min(count,first+Math.max(1,Math.floor((grid.clientWidth+12)/step))-1);
-   document.getElementById('rec-range').textContent=(first===last?first:first+'–'+last)+' / '+count;
- }
- function move(dir){
-   const step=grid.firstElementChild.offsetWidth+12;
-   grid.scrollBy({left:dir*step*Math.max(1,Math.floor((grid.clientWidth+12)/step)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
- }
- prev.onclick=()=>move(-1);next.onclick=()=>move(1);
- grid.addEventListener('scroll',sync,{passive:true});
- // Native touch and trackpad scrolling stay in the browser.
- let drag=null,suppressClick=false;
- grid.addEventListener('dragstart',e=>e.preventDefault());
- grid.addEventListener('pointerdown',e=>{
-   if(e.pointerType!=='mouse'||e.button!==0||!e.target.closest('.recommendation-card'))return;
-   suppressClick=false;
-   drag={id:e.pointerId,x:e.clientX,start:grid.scrollLeft,moved:false};
- });
- grid.addEventListener('pointermove',e=>{
-   if(drag?.id!==e.pointerId)return;
-   if(!(e.buttons&1)){finishDrag(e);return;}
-   const dx=e.clientX-drag.x;
-   if(!drag.moved){
-     if(Math.abs(dx)<6)return;
-     grid.setPointerCapture(e.pointerId);
-     drag.moved=true;
-     grid.classList.add('dragging');
-   }
-   grid.scrollLeft=drag.start-dx;
- });
- function finishDrag(e){
-   if(drag?.id!==e.pointerId)return;
-   suppressClick=drag.moved;
-   drag=null;
-   grid.classList.remove('dragging');
- }
- for(const type of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(type,finishDrag);
- grid.addEventListener('pointerleave',e=>{if(!drag?.moved)finishDrag(e);});
- grid.addEventListener('click',e=>{
-   if(suppressClick&&e.detail){e.preventDefault();e.stopPropagation();}
-   suppressClick=false;
- },true);
- new ResizeObserver(sync).observe(grid);
+ let serial=0,observer,started=false;
  function clear(){
-   document.getElementById('show-recommendations').hidden=true;
-   started=false;controls.hidden=true;++serial;clearTimeout(timer);observer?.disconnect();panel.hidden=true;grid.replaceChildren();
+   started=false;++serial;observer?.disconnect();panel.hidden=true;grid.replaceChildren();
+   panel.querySelector('[role=status]').replaceChildren();
  }
  async function update(){
    if(started)return;
@@ -105,8 +54,6 @@ window.mountShoppingRecommendations=function({loader,open,record,active}){
          };
        }
        panel.hidden=!grid.children.length;
-       document.getElementById('show-recommendations').hidden=panel.hidden;
-       sync();
      }catch(e){
        if(ticket!==serial||!active())return;
        panel.hidden=false;const msg=panel.querySelector('[role=status]');msg.textContent='暂时无法加载推荐。';

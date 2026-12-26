@@ -139,11 +139,7 @@ async function renderProducts(){
  const serial=++renderSerial;searchAbort?.abort();searchAbort=new AbortController();
  document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sort===sort)));
  const requested={scene,scope:searchScope,group,query,sort,page,...priceBounds};
- if(recommender){
-   recommender.update(requested);
-
-   $('show-recommendations').onclick=()=>$('personal-recommendations').scrollIntoView({block:'center'});
- }
+ if(recommender)recommender.update();
  observer?.disconnect();$('product-grid').inert=true;$('product-grid').setAttribute('aria-busy','true');$('product-grid').querySelectorAll('button').forEach(b=>b.disabled=true);
  $('pagination').querySelectorAll('button').forEach(b=>b.disabled=true);
  $('result-count').textContent='正在查找商品…';

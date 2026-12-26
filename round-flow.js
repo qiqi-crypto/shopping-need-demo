@@ -44,13 +44,13 @@ window.showRoundNext=async function(container,reference){
     button.textContent='继续下一件购物需求 →';status.textContent='这件需求已保存。你可以继续添加下一件，并重新选择购物方式。';
     if(a.visit){
      const finished=a.visit.phase==='finished';
-     button.textContent=finished?'领取完成码':a.visit.phase==='waiting'?'领取本期完成码':'继续挑选或结束本次访问';
-     status.textContent=finished?'8 个需求都已记录。':a.visit.phase==='waiting'?'本次访问已结束，请领取本期完成码。':'本次已完成 '+a.visit.count+' 件。你可以今天结束，或继续挑选，最多 3 件。';
+     button.textContent=finished?'查看订单':a.visit.phase==='waiting'?'查看订单或开始回访':'继续挑选或结束本次访问';
+     status.textContent=finished?'8 个需求都已记录。':a.visit.phase==='waiting'?'本次订单已保存。下次打开商城即可回访。':'本次已完成 '+a.visit.count+' 件。你可以今天结束，或继续挑选，最多 3 件。';
     }
     function goToPlan(){
      sessionStorage.removeItem('trial26_shopping_agent_session');
      sessionStorage.removeItem('rs_active_catalog_session');
-     location.href='moving.html?v=three1'+(a.visit?.phase==='open'?'#task-form':'');
+     location.href='moving.html?v=instant1'+(a.visit?.phase==='open'?'#task-form':'');
     }
     if(a.visit?.phase==='open'){
      const stop=document.createElement('button');
@@ -61,7 +61,7 @@ window.showRoundNext=async function(container,reference){
      button.textContent='继续填写本次第 '+(a.visit.count+1)+' 个需求 →';
      container.append(stop);
      stop.onclick=async()=>{
-      if(!window.confirm('本次还可以完成 '+left+' 个需求。确认提前结束并领取完成码吗？结束后要等 3 天才能继续。'))return;
+      if(!window.confirm('本次还可以完成 '+left+' 个需求。确认提前结束本次访问吗？下次打开商城即可回访。'))return;
       stop.disabled=button.disabled=true;
       try{
        await window.rsIdentity.request('/api/participant/sequential/end-visit',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count});

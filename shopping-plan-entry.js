@@ -46,45 +46,26 @@
   sessionStorage.setItem('rs_study_entry',JSON.stringify(a));
   location.replace((a.arm==='agent_browser'?'agent.html':'catalog.html')+'?scene='+encodeURIComponent(a.context?.confirmedNeed?.lifeContext?.id||'baby'));
  }
- function localTime(iso){return new Date(iso).toLocaleString('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});}
- async function showReceipt(a){
-  const panel=$('wave-receipt');panel.hidden=true;$('retry-wave').hidden=true;
-  if(!['waiting','due','finished'].includes(a.visit?.phase))return;
-  await window.rsSaveCheckpoint('receipt_requested');
-  const receipt=await identity.request('/api/participant/sequential/visit-code',{study_id:a.assigned_at,first_round:a.visit.first_round,last_round:a.task_count});
-  if(state!==a)return;
-  $('wave-code').value=receipt.code;
-  $('copy-wave-status').textContent='';panel.hidden=false;
- }
- $('wave-record-settings').onclick=()=>$('identity-connect').click();
- $('copy-wave').onclick=async()=>{
-  const field=$('wave-code');
-  try{await navigator.clipboard.writeText(field.value);$('copy-wave-status').textContent='已复制，请填回本期问卷。';}
-  catch{field.focus();field.select();$('copy-wave-status').textContent='请复制选中的完成码。';}
- };
  function showVisit(a){
-  const loadReceipt=()=>showReceipt(a).catch(e=>{if(state===a){error(e);$('retry-wave').hidden=false;}});
-  $('retry-wave').onclick=loadReceipt;loadReceipt();
   const v=a.visit,card=$('visit-card');
   if(!card)return;
   card.hidden=!v||!a.task_count||v.phase==='finished';
   if(card.hidden)return;
-  const waiting=v.phase==='waiting',due=v.phase==='due';
-  $('visit-heading').textContent=waiting?'本次访问已结束':due?'可以开始下一次购物了':'本次已完成 '+v.count+' 个需求';
-  $('visit-window').textContent=waiting?'请在 '+localTime(v.opens_at)+' 至 '+localTime(v.target_by)+' 回来继续。请把本次完成码填回当期见数问卷。下次用同一浏览器可继续购物。逾期也可以继续。':
-    due?'打开下方表单写下新需求。本次最多完成 '+Math.min(3,8-a.task_count)+' 个，沿用上次的剩余预算。':'每次最多完成 3 个需求。本次还可以完成 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
+  const due=v.phase==='due';
+  $('visit-heading').textContent=due?'上次购物已保存，随时可以回访':'本次已完成 '+v.count+' 个需求';
+  $('visit-window').textContent=due?'订单和剩余预算已保留。本次最多可以完成 '+Math.min(3,8-a.task_count)+' 个需求。':'本次还可以完成 '+Math.min(3-v.count,8-a.task_count)+' 个需求。';
   const next=$('continue-visit');
   next.hidden=!['open','due'].includes(v.phase)||a.task_count>=8;
-  next.textContent=due?'开始本次第 1 个需求 →':'继续填写本次第 '+(v.count+1)+' 个需求 →';
+  next.textContent=due?'开始回访 →':'继续填写本次第 '+(v.count+1)+' 个需求 →';
   next.onclick=()=>{$('task-form').scrollIntoView({block:'start'});$('need').focus({preventScroll:true});};
   $('end-visit').hidden=v.phase!=='open';
   if(!next.hidden && location.hash==='#task-form')next.onclick();
-  if(waiting)$('task-form').hidden=true;
+
  }
  if($('end-visit'))$('end-visit').onclick=async()=>{
   if(state?.visit?.phase!=='open'||submitting)return;
   const left=Math.min(3-state.visit.count,8-state.task_count);
-  if(!window.confirm('本次还可以完成 '+left+' 个需求。确认提前结束并领取完成码吗？结束后要等 3 天才能继续。'))return;
+  if(!window.confirm('本次还可以完成 '+left+' 个需求。确认提前结束本次访问吗？下次打开商城即可回访。'))return;
   $('task-form').inert=true;
   $('end-visit').disabled=true;
   try{render(await identity.request('/api/participant/sequential/end-visit',{study_id:state.assigned_at,first_round:state.visit.first_round,last_round:state.task_count}));}
@@ -92,9 +73,9 @@
  };
 
  window.addEventListener('pageshow',e=>{if(e.persisted&&!submitting)restore();});
- window.addEventListener('focus',()=>{if(state?.visit?.phase==='waiting'&&!submitting)restore();});
+
  function render(a){
-  status.textContent='';state=a;showScene(a.context);guide(a);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
+  status.textContent='';state=a;if(a.visit?.phase==='waiting')a.visit.phase='due';showScene(a.context);guide(a);if(a.completed){location.replace('completed.html?v=20261126-balanced1');return;}
   if(a.arm){goActive(a);return;}
   $('dashboard').hidden=false;
   $('home-link').hidden=true;
@@ -105,16 +86,11 @@
   $('budget-remaining').textContent=a.remaining===null?'部分价格待确认':money(a.remaining);
   $('task-count').textContent='（'+a.task_count+' / 8）';
   if(!window.rsOrders.render($('tasks'),a.tasks||[],a.budget))$('tasks').textContent='还没有完成购物需求。';
-  const balanced=a.allocation_rule==='balanced8_v1',counts=a.mode_counts||{},self=counts.self_browser||0,agent=counts.agent_browser||0;
-  $('mode-counts').textContent=balanced?'自己搜索 '+self+' 次 · 购物助手 '+agent+' 次；两种方式各至少 3 次。':'你之前开始的体验仍按原规则进行：完成 5 至 8 个需求。';
-  $('task-form').hidden=a.task_count>=8;$('finish').disabled=balanced?(a.task_count!==8||self<3||agent<3):a.task_count<5;
-  if(balanced){
-   if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
-   else $('finish-hint').textContent='还需完成 '+(8-a.task_count)+' 个不同需求；自己搜索还需至少 '+Math.max(0,3-self)+' 次，购物助手还需至少 '+Math.max(0,3-agent)+' 次。'+(self>=5?' 自己搜索已用满 5 次，接下来请选择购物助手。':agent>=5?' 购物助手已用满 5 次，接下来请选择自己搜索。':'');
-  }else if(a.task_count>=8)$('finish-hint').textContent='已完成 8 个需求，请结束体验并领取参与码。';
-  else if(a.task_count>=5)$('finish-hint').textContent='你可以结束体验，也可以继续添加需求，最多 8 个。';
-  else $('finish-hint').textContent='还需完成 '+(5-a.task_count)+' 个需求，之后可以结束体验；最多可完成 8 个。';
-  if(balanced)$('finish-box').hidden=a.task_count<8;
+  const counts=a.mode_counts||{};
+  $('mode-counts').textContent='自己搜索 '+(counts.self_browser||0)+' 次 · 购物助手 '+(counts.agent_browser||0)+' 次';
+  $('task-form').hidden=a.task_count>=8;
+  $('finish-box').hidden=a.task_count<8;
+  $('need').value='';$('item-budget').value='';
   showVisit(a);
   if(!a.task_count&&a.context?.confirmedNeed?.currentWords){$('need').value=a.context.confirmedNeed.currentWords.want||'';$('item-budget').value=a.context.confirmedNeed.currentWords.budget||'';}
  }
@@ -192,11 +168,11 @@
   try{
    if(!state&&!await createPlan(need,budget))return;
    await window.rsSaveCheckpoint('task_submit');
-   const a=await identity.request('/api/participant/sequential/task',{request_id:requestId,need,item_budget:budget,arm:'random'});
+   const a=await identity.request('/api/participant/sequential/task?trial=instant',{return_after:state.visit?.phase==='due'?state.task_count:null,request_id:requestId,need,item_budget:budget,arm:'random'});
    if(draft&&JSON.parse(sessionStorage.getItem(draftKey)||'null')?.id===draft.id)sessionStorage.removeItem(draftKey);
    requestId=null;if(a.arm)goActive(a,true);else render(a);
   }catch(e){form.inert=false;error(e);}finally{form.inert=false;form.removeAttribute('aria-busy');submitting=false;setBusy($('start-task'),false);}
  };
- $('finish').onclick=async()=>{status.textContent='';setBusy($('finish'),true);try{const a=await window.rsIdentity.request('/api/participant/sequential/finish',{});if(a.completed)location.href='completed.html?v=20261126-balanced1';}catch(e){error(e);setBusy($('finish'),false);}};
+
  restore();
 })();

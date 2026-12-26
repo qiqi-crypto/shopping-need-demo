@@ -1,6 +1,6 @@
 /* Entry, plan, history and completion pages store actions without raw form values. */
 (()=>{
- const api=window.SHOPPING_AGENT_API||location.origin,key='rs_visit_v1',retryPrefix='rs_visit_pending_identity:';
+ const api=window.SHOPPING_AGENT_API||location.origin,key='trial26_rs_visit_v1',retryPrefix='trial26_rs_visit_pending_identity:';
  const page=location.pathname.split('/').pop()||'index.html';
  let current;
  function fresh(){return {local_id:crypto.randomUUID(),token:crypto.randomUUID()+crypto.randomUUID()};}

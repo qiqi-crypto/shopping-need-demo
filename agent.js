@@ -6,6 +6,7 @@ let confirmedChoice=false,finishing=false;
 let run=null,polling=false,lastMessageCount=0,latestBlob=null,lastScreenshotRevision=null;
 let previewSocket=null,previewLive=false,previewRetryAt=0;
 function connectPreview(){
+ if(window.SHOPPING_AGENT_API?.endsWith(".ngrok-free.app"))return; // Use the existing screenshot polling path.
  if(!run||previewSocket||Date.now()<previewRetryAt||['closed','error','stopping'].includes(latestState?.status))return;
  const url=new URL(API+'/api/sessions/'+run.id+'/preview');url.protocol=url.protocol==='https:'?'wss:':'ws:';
  const ws=new WebSocket(url);previewSocket=ws;
@@ -19,10 +20,10 @@ function connectPreview(){
 }
 const linkParams=new URLSearchParams(location.hash.slice(1));
 const resumeId=linkParams.get('run'),resumeToken=linkParams.get('token');
-if(resumeId&&resumeToken){sessionStorage.setItem('shopping_agent_session',JSON.stringify({id:resumeId,token:resumeToken}));history.replaceState({},'',location.pathname+location.search);}
+if(resumeId&&resumeToken){sessionStorage.setItem('trial26_shopping_agent_session',JSON.stringify({id:resumeId,token:resumeToken}));history.replaceState({},'',location.pathname+location.search);}
 const inviteFromLink=linkParams.get('invite');
 if(inviteFromLink)history.replaceState({},'',location.pathname+location.search);
-try{run=JSON.parse(sessionStorage.getItem('shopping_agent_session')||'null');}catch{}
+try{run=JSON.parse(sessionStorage.getItem('trial26_shopping_agent_session')||'null');}catch{}
 
 async function api(path,options={}){const signal=options.signal||(/\/(selection|review-events)$/.test(path)?AbortSignal.timeout(30000):undefined);const r=await fetch(API+path,{...options,signal,headers:{'Content-Type':'application/json',...(run?{Authorization:'Bearer '+run.token}:{}),...options.headers}});if(!r.ok){let d;try{d=await r.json();}catch{}throw Error(d?.detail||'暂时连接不上服务器（'+r.status+'）');}return r;}
 const cartDetails=window.createAgentCartDetails({api,getRun:()=>run,getState:()=>latestState,choose:confirmFinal,base:API});
@@ -46,7 +47,7 @@ async function startSession(text,participant){
   }
  }
 }
-el('chat-form').onsubmit=async e=>{e.preventDefault();const text=el('message').value.trim();if(!text)return;const isFeedback=!!run;if(isFeedback){feedbackPending=true;feedbackAccepted=false;pendingBaseCount=latestState?.messages?.length||0;renderActivity(latestState);}el('send').disabled=true;try{if(!run){const participant=await window.rsIdentity.ensure();run=await startSession(text,participant);sessionStorage.setItem('shopping_agent_session',JSON.stringify(run));sessionUI();}else {await api('/api/sessions/'+run.id+'/message',{method:'POST',body:JSON.stringify({text})});feedbackAccepted=true;if(latestState?.status==='paused')await api('/api/sessions/'+run.id+'/control/resume',{method:'POST'});}el('message').value='';el('feedback-status').textContent='';await poll();}catch(e){feedbackPending=false;feedbackAccepted=false;renderActivity(latestState);
+el('chat-form').onsubmit=async e=>{e.preventDefault();const text=el('message').value.trim();if(!text)return;const isFeedback=!!run;if(isFeedback){feedbackPending=true;feedbackAccepted=false;pendingBaseCount=latestState?.messages?.length||0;renderActivity(latestState);}el('send').disabled=true;try{if(!run){const participant=await window.rsIdentity.ensure();run=await startSession(text,participant);sessionStorage.setItem('trial26_shopping_agent_session',JSON.stringify(run));sessionUI();}else {await api('/api/sessions/'+run.id+'/message',{method:'POST',body:JSON.stringify({text})});feedbackAccepted=true;if(latestState?.status==='paused')await api('/api/sessions/'+run.id+'/control/resume',{method:'POST'});}el('message').value='';el('feedback-status').textContent='';await poll();}catch(e){feedbackPending=false;feedbackAccepted=false;renderActivity(latestState);
  if(!run){
   el('messages').firstElementChild.textContent='助手尚未连接。你可以保留下方需求，再试一次。';
   el('send').textContent='开始帮我找';
@@ -215,7 +216,7 @@ async function poll(){if(!run||polling||confirmedChoice)return;polling=true;try{
  if(finishRequested&&['waiting_for_user','waiting_for_feedback','paused','closed','error'].includes(s.status)){finishRequested=false;showCart();}
 
  }catch(e){if(!confirmedChoice)error(e);}finally{polling=false;}}
-for(const command of ['stop'])el(command).onclick=async()=>{if(command==='stop'&&el('stop').textContent==='开始新一轮'){sessionStorage.removeItem('shopping_agent_session');location.reload();return;}try{await api('/api/sessions/'+run.id+'/control/'+command,{method:'POST'});await poll();}catch(e){error(e);}};
+for(const command of ['stop'])el(command).onclick=async()=>{if(command==='stop'&&el('stop').textContent==='开始新一轮'){sessionStorage.removeItem('trial26_shopping_agent_session');location.reload();return;}try{await api('/api/sessions/'+run.id+'/control/'+command,{method:'POST'});await poll();}catch(e){error(e);}};
 el('export').onclick=async()=>{try{const data=await(await api('/api/sessions/'+run.id+'/export')).json();const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='shopping-agent-'+run.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){error(e);}};
 const entryScene=new URLSearchParams(location.search).get('scene');if(entryScene)el('scene').value=entryScene;
 if(window.rsStudyAssignment?.protocol==='shopping-sequential-v1'){

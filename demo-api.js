@@ -1,6 +1,6 @@
 /* Dedicated trial transport. No participant credentials in this bundle. */
 (() => {
-  const base = 'https://f80b-62-97-102-226.ngrok-free.app';
+  const base = 'https://6fb0-111-231-168-175.ngrok-free.app';
   window.SHOPPING_AGENT_API = base;
   const send = window.fetch.bind(window);
   window.fetch = (input, options = {}) => {

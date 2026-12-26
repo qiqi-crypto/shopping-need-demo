@@ -48,7 +48,7 @@ window.showRoundNext=async function(container,reference){
      status.textContent=finished?'8 个需求都已记录。':a.visit.phase==='waiting'?'本次订单已保存。下次打开商城即可回访。':'本次已完成 '+a.visit.count+' 件。你可以今天结束，或继续挑选，最多 3 件。';
     }
     function goToPlan(){
-     sessionStorage.removeItem('trial26_shopping_agent_session');
+     sessionStorage.removeItem('trialsh1_shopping_agent_session');
      sessionStorage.removeItem('rs_active_catalog_session');
      location.href='moving.html?v=instant1'+(a.visit?.phase==='open'?'#task-form':'');
     }
@@ -74,7 +74,7 @@ window.showRoundNext=async function(container,reference){
    button.textContent=a.completed?'领取参与码，返回 Credamo →':'继续第二轮：'+(a.arm==='agent_browser'?'购物助手代挑':'自己挑选')+' →';
    status.textContent=a.completed?'两轮购物已完成。下一步复制参与码，填回 Credamo 问卷。':'第一轮已完成。下一轮沿用这次购买需求，请重新挑选。';
    button.disabled=false;button.onclick=()=>{
-    sessionStorage.removeItem('trial26_shopping_agent_session');sessionStorage.removeItem('rs_active_catalog_session');
+    sessionStorage.removeItem('trialsh1_shopping_agent_session');sessionStorage.removeItem('rs_active_catalog_session');
     location.href=a.completed?'completed.html?v=20261126-open2':(a.arm==='agent_browser'?'agent.html':'catalog.html')+location.search;
    };
   }catch(e){heading.textContent='记录尚未保存';status.textContent=e.message;button.textContent='重试保存，继续下一步';button.disabled=false;button.onclick=prepare;}

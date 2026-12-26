@@ -1,10 +1,10 @@
 /* Shared identity for self-browsing and Agent. Personal recovery code never enters telemetry. */
 (() => {
- const key='trial26_rs_participant_v2',API=window.SHOPPING_AGENT_API||location.origin;
+ const key='trialsh1_rs_participant_v2',API=window.SHOPPING_AGENT_API||location.origin;
  let identity=null;try{identity=JSON.parse(localStorage.getItem(key)||'null');}catch{}
  const authHeaders=()=>({'Content-Type':'application/json',...(identity?{Authorization:'Bearer '+identity.token}:{})});
  async function request(path,body,{signal}={}){const r=await fetch(API+path,{signal,method:body?'POST':'GET',headers:authHeaders(),...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok){const e=Error(typeof d.detail==='string'?d.detail:'服务器暂时不可用');e.status=r.status;throw e;}return d;}
- function remember(d){if(identity&&identity.participant_id!==d.participant_id&&sessionStorage.getItem('trial26_shopping_agent_session'))throw Error('请先在 Agent 页结束本轮并点击开始新一轮，再切换参与者。');identity=d;localStorage.setItem(key,JSON.stringify(d));window.dispatchEvent(new CustomEvent('rs-identity-changed'));update();return d;}
+ function remember(d){if(identity&&identity.participant_id!==d.participant_id&&sessionStorage.getItem('trialsh1_shopping_agent_session'))throw Error('请先在 Agent 页结束本轮并点击开始新一轮，再切换参与者。');identity=d;localStorage.setItem(key,JSON.stringify(d));window.dispatchEvent(new CustomEvent('rs-identity-changed'));update();return d;}
  let enrollmentPromise=null;
  async function ensure(invite=''){if(identity){await request('/api/participant');return identity;}if(!enrollmentPromise){enrollmentPromise=request('/api/participants',invite?{invite}:{}).then(remember).finally(()=>{enrollmentPromise=null;});}return enrollmentPromise;}
  window.rsIdentity={get:()=>identity,ensure,request,remember};
@@ -39,7 +39,7 @@
   remember(data);q('return-login-code').value='';modal.close();
  }catch(e){q('account-error').textContent=e.message;}};
  q('account-restore').onclick=async()=>{try{const token=q('account-recovery').value.trim();const r=await fetch(API+'/api/participant',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw Error(d.detail||'记录码不正确');remember({participant_id:d.participant_id,token});modal.close();}catch(e){q('account-error').textContent=e.message;}};
- q('account-switch').onclick=()=>{if(sessionStorage.getItem('trial26_shopping_agent_session')){q('account-error').textContent='请先在 Agent 页结束本轮并点击开始新一轮，再切换。';return;}identity=null;localStorage.removeItem(key);q('account-recovery').value='';window.dispatchEvent(new CustomEvent('rs-identity-changed'));update();q('account-error').textContent='已退出，服务器历史保留。用原个人记录码可恢复；也可以创建下一位参与者的记录。';};
+ q('account-switch').onclick=()=>{if(sessionStorage.getItem('trialsh1_shopping_agent_session')){q('account-error').textContent='请先在 Agent 页结束本轮并点击开始新一轮，再切换。';return;}identity=null;localStorage.removeItem(key);q('account-recovery').value='';window.dispatchEvent(new CustomEvent('rs-identity-changed'));update();q('account-error').textContent='已退出，服务器历史保留。用原个人记录码可恢复；也可以创建下一位参与者的记录。';};
  q('account-copy').onclick=async()=>{if(!identity){q('account-error').textContent='请先连接记录。';return;}try{await navigator.clipboard.writeText(identity.token);q('account-error').textContent='已复制。请私下保存，不要发给其他参与者。';}catch{q('account-recovery').value=identity.token;q('account-error').textContent='请从个人记录码输入框手动复制。';}};
  update();
  if(identity)request('/api/participant').then(()=>window.rsSyncStatus('已连接；浏览时自动保存。')).catch(e=>window.rsSyncStatus('尚未连通：'+e.message+'。新记录会在本机等待同步。'));

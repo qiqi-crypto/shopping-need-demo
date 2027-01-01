@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>生活选物｜商品搜索</title><link rel="stylesheet" href="catalog.css?v=manual-grid1"><link rel="stylesheet" href="participant.css?v=20261109-study3"><style>
+/* The search column includes its own filters. Reserve a second track only on return. */
+.catalog-layout {grid-template-columns:minmax(0,1fr)}
 .catalog-layout:has(#personal-recommendations:not([hidden])) {
   display:grid;
   grid-template-columns:minmax(0,1fr) clamp(108px,24%,230px);

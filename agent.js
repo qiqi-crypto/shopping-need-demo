@@ -47,7 +47,28 @@ async function startSession(text,participant){
   }
  }
 }
-el('chat-form').onsubmit=async e=>{e.preventDefault();const text=el('message').value.trim();if(!text)return;const isFeedback=!!run;if(isFeedback){feedbackPending=true;feedbackAccepted=false;pendingBaseCount=latestState?.messages?.length||0;renderActivity(latestState);}el('send').disabled=true;try{if(!run){const participant=await window.rsIdentity.ensure();run=await startSession(text,participant);sessionStorage.setItem('trialsh1_shopping_agent_session',JSON.stringify(run));sessionUI();}else {await api('/api/sessions/'+run.id+'/message',{method:'POST',body:JSON.stringify({text})});feedbackAccepted=true;if(latestState?.status==='paused')await api('/api/sessions/'+run.id+'/control/resume',{method:'POST'});}el('message').value='';el('feedback-status').textContent='';await poll();}catch(e){feedbackPending=false;feedbackAccepted=false;renderActivity(latestState);
+let changeId=0,switching=null,frameRequest=null;
+function startChange(text){
+ const generation=++changeId;
+ switching={generation,version:latestState?.feedback_version||0,revision:latestState?.screenshot_revision,started:Date.now()};
+ frameRequest?.abort();
+ el('switch-title').textContent='正在发送新要求…';
+ el('switch-request').textContent=text;
+ el('switch-note').textContent='购物车里的商品已保留';
+ el('switching').hidden=false;
+}
+function endChange(){
+ switching=null;el('switching').hidden=true;
+}
+function changeProgress(s){
+ if(!switching)return;
+ const elapsed=Date.now()-switching.started;
+ if(feedbackAccepted&&['closed','error','waiting_for_user','waiting_for_feedback','paused'].includes(s.status)&&!s.queued_feedback&&s.messages.length>pendingBaseCount){endChange();return;}
+ if(elapsed>20000){endChange();return;}
+ if(!feedbackAccepted)return;
+ el('switch-title').textContent=s.queued_feedback?'已收到，正在停止上一次挑选…':'正在按新要求重新查找…';
+}
+el('chat-form').onsubmit=async e=>{e.preventDefault();const text=el('message').value.trim();if(el('send').disabled)return;if(!text){el('message').focus();return;}const isFeedback=!!run;if(isFeedback){startChange(text);feedbackPending=true;feedbackAccepted=false;pendingBaseCount=latestState?.messages?.length||0;renderActivity(latestState);}el('send').disabled=true;try{if(!run){const participant=await window.rsIdentity.ensure();run=await startSession(text,participant);sessionStorage.setItem('trialsh1_shopping_agent_session',JSON.stringify(run));sessionUI();}else {await api('/api/sessions/'+run.id+'/message',{method:'POST',signal:AbortSignal.timeout(15000),body:JSON.stringify({text})});feedbackAccepted=true;el('switch-title').textContent='已收到，正在切换搜索条件…';}if(el('message').value.trim()===text)el('message').value='';el('feedback-status').textContent='';await poll();}catch(e){endChange();feedbackPending=false;feedbackAccepted=false;renderActivity(latestState);
  if(!run){
   el('messages').firstElementChild.textContent='助手尚未连接。你可以保留下方需求，再试一次。';
   el('send').textContent='开始帮我找';
@@ -173,15 +194,18 @@ let snapshotInFlight=false;
 async function updateFallbackPreview(state){
  const revision=state.screenshot_revision||String(state.step)+state.status;
  if(previewLive||snapshotInFlight||!state.has_screenshot||revision===lastScreenshotRevision)return;
- const id=run.id;snapshotInFlight=true;
+ if(switching&&(!feedbackAccepted||state.queued_feedback||state.feedback_version<=switching.version||revision===switching.revision))return;
+ const id=run.id,generation=changeId;snapshotInFlight=true;
+ frameRequest=new AbortController();
  try{
-  const response=await api('/api/sessions/'+id+'/screenshot',{signal:AbortSignal.timeout(10000)});
+  const response=await api('/api/sessions/'+id+'/screenshot',{signal:AbortSignal.any?.([frameRequest.signal,AbortSignal.timeout(10000)])||AbortSignal.timeout(10000)});
   const blob=await response.blob();
-  if(previewLive||run?.id!==id)return;
+  if(previewLive||run?.id!==id||generation!==changeId)return;
   if(latestBlob)URL.revokeObjectURL(latestBlob);
   latestBlob=URL.createObjectURL(blob);
   el('live-screen').src=latestBlob;el('live-screen').hidden=false;el('screen-empty').hidden=true;
   lastScreenshotRevision=revision;
+  if(switching)endChange();
  }catch{ /* The next poll may retry a frame; shopping and feedback continue. */ }
  finally{snapshotInFlight=false;}
 }
@@ -204,18 +228,20 @@ async function finishConfirmed(choice){
   retry.onclick=()=>finishConfirmed(choice);panel.replaceChildren(retry);
  }
 }
-async function poll(){if(!run||polling||confirmedChoice)return;polling=true;try{const s=await(await api('/api/sessions/'+run.id)).json();if(confirmedChoice)return;if(s.choice){await finishConfirmed(s.choice);return;}latestState=s;renderActivity(s);cartDetails.observeState(s);cartDetails.update();renderLiveCart(s);renderToolView(s);el('finish-shopping').disabled=!!s.choice||['queued','stopping','starting'].includes(s.status);el('status').textContent=s.engine==='catalog-tools'&&['starting','running'].includes(s.status)?'正在搜索和挑选商品…':s.status==='queued'?'正在等待空闲助手'+(s.queue_position?'，排在第 '+s.queue_position+' 位':''):(s.status==='waiting_for_feedback'&&!s.cart?.length?'这次还没有找到合适的商品，可以补充要求':statuses[s.status]||s.status);el('step').textContent='第 '+s.step+' 步';const interrupted=s.status==='waiting_for_feedback'&&lookupInterrupted(s)&&/没找到|没有新增|未能/.test(s.messages.at(-1)?.text||'');
+async function poll(){if(!run||polling||confirmedChoice)return;polling=true;const generation=changeId;try{const s=await(await api('/api/sessions/'+run.id,{signal:AbortSignal.timeout(9000)})).json();if(confirmedChoice||generation!==changeId)return;if(s.choice){await finishConfirmed(s.choice);return;}latestState=s;changeProgress(s);renderActivity(s);cartDetails.observeState(s);cartDetails.update();renderLiveCart(s);renderToolView(s);el('finish-shopping').disabled=!!s.choice||['queued','stopping','starting'].includes(s.status);el('status').textContent=s.engine==='catalog-tools'&&['starting','running'].includes(s.status)?'正在搜索和挑选商品…':s.status==='queued'?'正在等待空闲助手'+(s.queue_position?'，排在第 '+s.queue_position+' 位':''):(s.status==='waiting_for_feedback'&&!s.cart?.length?'这次还没有找到合适的商品，可以补充要求':statuses[s.status]||s.status);el('step').textContent='第 '+s.step+' 步';const interrupted=s.status==='waiting_for_feedback'&&lookupInterrupted(s)&&/没找到|没有新增|未能/.test(s.messages.at(-1)?.text||'');
  if(interrupted)el('status').textContent='本轮查找中断，可按原要求重试';
  else if(s.status==='waiting_for_feedback'&&s.cart?.length&&s.cart.every(p=>checkCandidate(p,currentNeed(s))))el('status').textContent='购物车里的商品还有条件需要核对';
  el('review-need').hidden=!(s.status==='waiting_for_feedback'&&recap(s)&&!s.queued_feedback);
  if(s.messages.length!==lastMessageCount){el('messages').replaceChildren(...s.messages.map(m=>{const d=document.createElement('div');d.className='message '+m.role;d.textContent=interrupted&&m===s.messages.at(-1)&&m.role==='assistant'?'查找时遇到问题，这轮没有新增商品。可以核对要求后重试，无需先放宽条件。':m.text.replace(/\*\*/g,'');return d;}));lastMessageCount=s.messages.length;el('messages').scrollTop=el('messages').scrollHeight;}
  el('feedback-status').textContent='';
+ if(switching)el('status').textContent=el('switch-title').textContent;
+ else if(s.queued_feedback)el('status').textContent='新要求已收到，正等待助手切换。';
  if(s.engine!=='catalog-tools')connectPreview();
  updateFallbackPreview(s);
  if(['closed','error'].includes(s.status)){el('send').disabled=!s.can_continue;if(s.can_continue)el('feedback-status').textContent='购物车已保留。补充要求后，助手会继续添加候选。';else if(!s.choice)el('feedback-status').textContent='本次查找已结束。你可以打开购物车确认选择，也可以返回首页查看以前的订单。';el('stop').textContent='已结束';el('stop').disabled=true;previewSocket?.close();}else{el('stop').disabled=false;el('stop').textContent='停止助手';}
  if(finishRequested&&['waiting_for_user','waiting_for_feedback','paused','closed','error'].includes(s.status)){finishRequested=false;showCart();}
 
- }catch(e){if(!confirmedChoice)error(e);}finally{polling=false;}}
+ }catch(e){if(switching&&Date.now()-switching.started>15000)endChange();if(!confirmedChoice)error(e);}finally{polling=false;}}
 for(const command of ['stop'])el(command).onclick=async()=>{if(command==='stop'&&el('stop').textContent==='开始新一轮'){sessionStorage.removeItem('trialsh1_shopping_agent_session');location.reload();return;}try{await api('/api/sessions/'+run.id+'/control/'+command,{method:'POST'});await poll();}catch(e){error(e);}};
 el('export').onclick=async()=>{try{const data=await(await api('/api/sessions/'+run.id+'/export')).json();const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='shopping-agent-'+run.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){error(e);}};
 const entryScene=new URLSearchParams(location.search).get('scene');if(entryScene)el('scene').value=entryScene;
